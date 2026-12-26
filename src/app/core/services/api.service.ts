@@ -12,6 +12,10 @@ export class ApiService {
     return this.http.get<T>(this.url(path), { params: this.toParams(params), withCredentials: true });
   }
 
+  getBlob(path: string): Observable<Blob> {
+    return this.http.get(this.url(path), { responseType: 'blob', withCredentials: true });
+  }
+
   post<TResponse, TBody>(path: string, body: TBody): Observable<TResponse> {
     return this.http.post<TResponse>(this.url(path), body, { withCredentials: true });
   }

@@ -22,4 +22,5 @@ export class AdministrationService {
   updateProfile(value: Record<string, unknown>): Observable<AdminRecord> { return this.api.put<AdminRecord, Record<string, unknown>>('auth/profile', value); }
   updateCompanyProfile(value: CompanyProfile): Observable<CompanyProfile> { return this.api.put<CompanyProfile, CompanyProfile>('company-profile', value); }
   changePassword(value: { currentPassword: string; newPassword: string }): Observable<void> { return this.api.post<void, typeof value>('auth/change-password', value); }
+  downloadDatabaseBackup(): Observable<Blob> { return this.api.getBlob('administration/database-backup'); }
 }

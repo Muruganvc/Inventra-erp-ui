@@ -4,6 +4,7 @@
 h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem); letter-spacing: -.045em; }
 .page-subtitle { margin: .38rem 0 0; color: var(--text-secondary); font-size: .86rem; }
 .page-header a mat-icon { margin-right: .2rem; }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
 .data-panel, .profile-panel, .security-panel { padding: 1.05rem; border: 1px solid var(--border); border-radius: .95rem; background: var(--surface); box-shadow: 0 2px 6px #102d3608; }
 .data-panel { padding: .9rem; }
 .form-panel { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: #fbfcfd; }

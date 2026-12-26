@@ -82,7 +82,7 @@ export class ProductsPageComponent {
       { name: 'rackLocation', label: 'Rack / shelf location', type: 'text', row: 6, columns: 2, columnSpan: 1 },
       { name: 'description', label: 'Description', type: 'textarea', row: 7, columns: 1, columnSpan: 1, rows: 3 },
       { name: 'status', label: 'Active', type: 'checkbox', row: 8, columns: 1, columnSpan: 1, defaultValue: true },
-      { name: 'productImage', label: 'Product image', type: 'file', row: 9, columns: 1, columnSpan: 1, accept: 'image/*' },
+      // { name: 'productImage', label: 'Product image', type: 'file', row: 9, columns: 1, columnSpan: 1, accept: 'image/*' },
     ];
     this.load(this.query);
   }

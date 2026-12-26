@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -74,6 +75,7 @@ export class AdministrationPageComponent {
   readonly records = signal<readonly AdminRecord[]>([]);
   readonly total = signal(0);
   readonly loading = signal(false);
+  readonly backupRunning = signal(false);
   readonly error = signal<string | null>(null);
   readonly formOpen = signal(false);
   readonly mode = signal<'add' | 'edit'>('add');
@@ -127,6 +129,28 @@ export class AdministrationPageComponent {
   }
   companyInitialValue(): Record<string, unknown> { return { ...(this.companyProfile() ?? this.companyService.profile()) }; }
   closeForm(): void { this.formOpen.set(false); this.selected.set(null); }
+
+  downloadDatabaseBackup(): void {
+    if (!this.auth.hasRole('Super Admin') || this.backupRunning()) return;
+    this.backupRunning.set(true);
+    this.service.downloadDatabaseBackup().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.backupRunning.set(false)),
+    ).subscribe({
+      next: (backup) => {
+        const downloadUrl = URL.createObjectURL(backup);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = `inventra-erp-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        this.notify.success('Database backup downloaded. Store it securely; it contains business and account data.');
+      },
+      error: () => this.notify.error('Database backup failed. Check the API connection and server logs.'),
+    });
+  }
 
   handleAction(event: DynamicTableAction<AdminRecord>): void {
     const definition = this.definition(); if (!definition) return;
