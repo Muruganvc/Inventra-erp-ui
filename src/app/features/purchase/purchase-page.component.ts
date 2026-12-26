@@ -83,6 +83,7 @@ export class CommercePageComponent {
   readonly paymentMethods: readonly PaymentMethod[] = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'];
   readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmount()));
   readonly latestInvoice = signal<InvoiceDetail | null>(null);
+  readonly showPrintPrompt = signal(false);
   readonly today = new Date().toISOString().slice(0, 10);
   readonly customerName = signal('');
   readonly customerPhone = signal('');
@@ -224,6 +225,7 @@ export class CommercePageComponent {
   }
 
   printLatest(invoice: InvoiceDetail): void {
+    this.showPrintPrompt.set(false);
     if (this.isSales()) {
       const printWindow = this.receiptPrinter.openWindow();
       if (!printWindow) { this.notify.error('Allow pop-ups to print the customer receipt.'); return; }
@@ -275,7 +277,9 @@ export class CommercePageComponent {
   }
 
   private invoiceCreated(invoice: object): void {
-    this.latestInvoice.set(invoice as InvoiceDetail);
+    const createdInvoice = invoice as InvoiceDetail;
+    this.latestInvoice.set(createdInvoice);
+    this.showPrintPrompt.set(this.isSales());
     this.notify.success(`${this.partyName()} invoice created. Stock is updated by the API.`);
     this.saving.set(false);
     this.header.set(null);
@@ -285,6 +289,8 @@ export class CommercePageComponent {
     this.clearCustomerDetails();
     this.load({ page: 1, pageSize: 10 });
   }
+
+  dismissPrintPrompt(): void { this.showPrintPrompt.set(false); }
 
   private invoiceFailed(error: unknown): void {
     this.saving.set(false);
@@ -317,6 +323,7 @@ export class CommercePageComponent {
     this.lines.set([]);
     this.header.set(null);
     this.latestInvoice.set(null);
+    this.showPrintPrompt.set(false);
     this.paidAmount.set(0);
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();

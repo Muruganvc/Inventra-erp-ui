@@ -2,7 +2,17 @@
   @if (!isInvoice() && !isReturn() && !isPayment()) { <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button> }
 </header>
 
-@if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }} {{ invoice.invoiceNumber }} created</strong><span>The API posted the inventory movement and calculated the final balance.</span></div><button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>{{ isSales() ? 'print' : 'picture_as_pdf' }}</mat-icon> {{ isSales() ? 'Print mini-printer receipt' : 'Print invoice PDF' }}</button></section> }
+@if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }} {{ invoice.invoiceNumber }} created</strong><span>The API posted the inventory movement and calculated the final balance.</span></div>
+  @if (isSales() && showPrintPrompt()) {
+    <div class="print-prompt" role="group" aria-label="Print sales receipt">
+      <span>Would you like to print the receipt now?</span>
+      <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>print</mat-icon> Yes, print</button>
+      <button mat-button type="button" (click)="dismissPrintPrompt()">No, thanks</button>
+    </div>
+  } @else {
+    <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>{{ isSales() ? 'print' : 'picture_as_pdf' }}</mat-icon> {{ isSales() ? 'Print mini-printer receipt' : 'Print invoice PDF' }}</button>
+  }
+</section> }
 
 @if (isInvoice() || isReturn() || isPayment()) {
   <section class="document-panel">
