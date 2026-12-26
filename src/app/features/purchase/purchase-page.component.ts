@@ -69,19 +69,28 @@ export class CommercePageComponent {
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
   readonly draftProductId = signal<number | ''>('');
-  readonly draftQuantity = signal(1);
-  readonly draftRate = signal(0);
-  readonly draftDiscount = signal(0);
-  readonly draftGst = signal(0);
+  readonly draftQuantity = signal<number | ''>('');
+  readonly draftRate = signal<number | ''>('');
+  readonly draftDiscount = signal<number | ''>('');
+  readonly draftGst = signal<number | ''>('');
+  readonly canAddLine = computed(() => {
+    const quantity = this.draftQuantity();
+    const rate = this.draftRate();
+    return this.draftProductId() !== '' && typeof quantity === 'number' && quantity > 0 && (this.isReturn() || typeof rate === 'number');
+  });
   readonly barcodeQuery = signal('');
   readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + line.quantity * line.rate, 0));
   readonly discountTotal = computed(() => this.lines().reduce((sum, line) => sum + line.quantity * line.rate * line.discountPercentage / 100, 0));
   readonly taxTotal = computed(() => this.lines().reduce((sum, line) => sum + (line.quantity * line.rate * (1 - line.discountPercentage / 100) * line.gstPercentage / 100), 0));
   readonly grandTotal = computed(() => this.subtotal() - this.discountTotal() + this.taxTotal());
-  readonly paidAmount = signal(0);
+  readonly paidAmount = signal<number | ''>('');
+  readonly paidAmountValue = computed(() => {
+    const amount = this.paidAmount();
+    return amount === '' ? 0 : amount;
+  });
   readonly paymentMethod = signal<PaymentMethod>('Cash');
   readonly paymentMethods: readonly PaymentMethod[] = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'];
-  readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmount()));
+  readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmountValue()));
   readonly latestInvoice = signal<InvoiceDetail | null>(null);
   readonly showPrintPrompt = signal(false);
   readonly today = new Date().toISOString().slice(0, 10);
@@ -131,18 +140,25 @@ export class CommercePageComponent {
     const productId = Number(id);
     this.draftProductId.set(Number.isSafeInteger(productId) && productId > 0 ? productId : '');
     const product = this.productOptions().find((item) => item.value === productId);
-    this.draftRate.set(Number(this.isSales() ? product?.sellingPrice ?? 0 : product?.purchasePrice ?? 0));
-    this.draftGst.set(Number(product?.gstPercentage ?? 0));
+    const price = this.isSales() ? product?.sellingPrice : product?.purchasePrice;
+    this.draftRate.set(typeof price === 'number' && Number.isFinite(price) ? price : '');
+    this.draftGst.set(typeof product?.gstPercentage === 'number' && Number.isFinite(product.gstPercentage) ? product.gstPercentage : '');
   }
 
   addLine(): void {
     const product = this.productOptions().find((item) => item.value === this.draftProductId());
-    if (!product || !Number.isFinite(this.draftQuantity()) || this.draftQuantity() <= 0 || !Number.isFinite(this.draftRate()) || this.draftRate() < 0 || this.draftDiscount() < 0 || this.draftDiscount() > 100 || this.draftGst() < 0 || this.draftGst() > 100) {
+    const quantity = this.draftQuantity();
+    const rate = this.draftRate();
+    const draftDiscount = this.draftDiscount();
+    const draftGst = this.draftGst();
+    const discount = draftDiscount === '' ? 0 : draftDiscount;
+    const gst = draftGst === '' ? 0 : draftGst;
+    if (!product || quantity === '' || !Number.isFinite(quantity) || quantity <= 0 || (!this.isReturn() && (rate === '' || !Number.isFinite(rate) || rate < 0)) || discount < 0 || discount > 100 || gst < 0 || gst > 100) {
       this.notify.error('Check product, quantity, rate, discount, and GST values. Percentages must be between 0 and 100.');
       return;
     }
-    this.lines.update((items) => [...items, { productId: Number(product.value), productName: product.label, quantity: this.draftQuantity(), rate: this.draftRate(), discountPercentage: this.draftDiscount(), gstPercentage: this.draftGst() }]);
-    this.draftProductId.set(''); this.draftQuantity.set(1); this.draftRate.set(0); this.draftDiscount.set(0); this.draftGst.set(0);
+    this.lines.update((items) => [...items, { productId: Number(product.value), productName: product.label, quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
+    this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
   }
 
   removeLine(index: number): void { this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index)); }
@@ -169,7 +185,8 @@ export class CommercePageComponent {
     if (this.isPayment()) { this.postPayment(header); return; }
     if (this.lines().length === 0) { this.saving.set(false); this.notify.error('Add at least one product line.'); return; }
     if (this.isReturn()) { this.postReturn(header); return; }
-    if (!Number.isFinite(this.paidAmount()) || this.paidAmount() < 0 || this.paidAmount() > this.grandTotal()) {
+    const paidAmount = this.paidAmountValue();
+    if (!Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > this.grandTotal()) {
       this.saving.set(false);
       this.notify.error('Enter a paid amount between zero and the invoice total.');
       return;
@@ -177,12 +194,12 @@ export class CommercePageComponent {
     const purchasePayload: PurchaseInvoiceRequest = {
       supplierId: Number(header['supplierId']), invoiceDate: String(header['invoiceDate']), supplierInvoiceNumber: String(header['supplierInvoiceNumber'] ?? ''),
       lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, purchaseRate: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
-      paidAmount: this.paidAmount(), paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
+      paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
     };
     const salesPayload: SalesInvoiceRequest = {
       customerId: header['customerId'] == null || header['customerId'] === '' ? null : Number(header['customerId']), invoiceDate: String(header['invoiceDate']),
       lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, sellingPrice: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
-      paidAmount: this.paidAmount(), paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
+      paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
       customerName: this.customerName().trim() || null,
       customerPhone: this.customerPhone().trim() || null,
       customerEmail: this.customerEmail().trim() || null,
@@ -294,7 +311,7 @@ export class CommercePageComponent {
       discountTotal: this.discountTotal(),
       taxAmount: this.taxTotal(),
       totalAmount: this.grandTotal(),
-      paidAmount: this.paidAmount(),
+      paidAmount: this.paidAmountValue(),
       balanceAmount: this.balanceDue(),
       paymentMethod: request.paymentMethod,
     };
@@ -322,7 +339,7 @@ export class CommercePageComponent {
     this.saving.set(false);
     this.header.set(null);
     this.lines.set([]);
-    this.paidAmount.set(0);
+    this.paidAmount.set('');
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
     this.load({ page: 1, pageSize: 10 });
@@ -362,7 +379,7 @@ export class CommercePageComponent {
     this.header.set(null);
     this.latestInvoice.set(null);
     this.showPrintPrompt.set(false);
-    this.paidAmount.set(0);
+    this.paidAmount.set('');
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
   }

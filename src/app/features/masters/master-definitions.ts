@@ -27,7 +27,7 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
   units: {
     title: 'Units', singular: 'Unit', endpoint: 'units', permission: 'units',
     columns: columns({ key: 'name', label: 'Unit', sortable: true }, { key: 'abbreviation', label: 'Abbreviation' }, { key: 'decimalPlaces', label: 'Decimal places', type: 'number' }, statusColumn),
-    fields: [field('name', 'Unit name', 'text', 1, 2, { required: true }), field('abbreviation', 'Abbreviation', 'text', 1, 2, { required: true, validators: [Validators.maxLength(8)] }), field('decimalPlaces', 'Decimal places', 'number', 2, 2, { defaultValue: 0, validators: [Validators.min(0), Validators.max(4)] }), activeField],
+    fields: [field('name', 'Unit name', 'text', 1, 2, { required: true }), field('abbreviation', 'Abbreviation', 'text', 1, 2, { required: true, validators: [Validators.maxLength(8)] }), field('decimalPlaces', 'Decimal places', 'number', 2, 2, { validators: [Validators.min(0), Validators.max(4)] }), activeField],
   },
 suppliers: {
   title: 'Suppliers',

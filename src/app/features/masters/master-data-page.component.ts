@@ -118,6 +118,7 @@ export class MasterDataPageComponent {
     if (!(selected ? this.auth.hasPermission(`${definition.permission}.update`) : this.canCreate())) return;
     const request = { ...value };
     request['status'] = value['status'] === true ? 'Active' : 'Inactive';
+    if (definition.endpoint === 'units' && request['decimalPlaces'] == null) request['decimalPlaces'] = 0;
     delete request['id'];
     delete request['categoryName'];
     delete request['outstanding'];

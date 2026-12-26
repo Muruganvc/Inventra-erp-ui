@@ -37,4 +37,16 @@ describe('DynamicFormComponent', () => {
     expect(fixture.componentInstance.displayOption(options)('product-id')).toBe('Copper wire');
     fixture.destroy();
   });
+
+  it('starts numeric controls empty when no default is specified', () => {
+    const fixture = TestBed.createComponent(DynamicFormComponent);
+    fixture.componentRef.setInput('fields', [
+      { name: 'decimalPlaces', label: 'Decimal places', type: 'number', row: 1, columns: 1, columnSpan: 1 },
+    ]);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.form.controls['decimalPlaces'].value).toBeNull();
+    expect((fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement).value).toBe('');
+    fixture.destroy();
+  });
 });

@@ -71,13 +71,13 @@ export class ProductsPageComponent {
       { name: 'unitId', label: 'Unit', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('units') },
       { name: 'barcode', label: 'Barcode', type: 'text', row: 3, columns: 3, columnSpan: 1 },
       { name: 'hsnCode', label: 'HSN code', type: 'text', row: 3, columns: 3, columnSpan: 1 },
-      { name: 'gstPercentage', label: 'GST %', type: 'number', required: true, row: 3, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0), Validators.max(100)] },
-      { name: 'mrp', label: 'MRP', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0)] },
-      { name: 'purchasePrice', label: 'Purchase price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0)] },
-      { name: 'sellingPrice', label: 'Selling price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0)] },
+      { name: 'gstPercentage', label: 'GST %', type: 'number', required: true, row: 3, columns: 3, columnSpan: 1, validators: [Validators.min(0), Validators.max(100)] },
+      { name: 'mrp', label: 'MRP', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
+      { name: 'purchasePrice', label: 'Purchase price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
+      { name: 'sellingPrice', label: 'Selling price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
       { name: 'wholesalePrice', label: 'Wholesale price', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'openingStock', label: 'Opening stock', type: 'number', row: 5, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0)] },
-      { name: 'minimumStock', label: 'Minimum stock', type: 'number', row: 5, columns: 3, columnSpan: 1, defaultValue: 0, validators: [Validators.min(0)] },
+      { name: 'openingStock', label: 'Opening stock', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
+      { name: 'minimumStock', label: 'Minimum stock', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
       { name: 'maximumStock', label: 'Maximum stock', type: 'number', row: 6, columns: 2, columnSpan: 1, validators: [Validators.min(0)] },
       { name: 'rackLocation', label: 'Rack / shelf location', type: 'text', row: 6, columns: 2, columnSpan: 1 },
       { name: 'description', label: 'Description', type: 'textarea', row: 7, columns: 1, columnSpan: 1, rows: 3 },
@@ -140,7 +140,12 @@ export class ProductsPageComponent {
   save(value: Record<string, unknown>): void {
     if (this.readonlyMode()) { this.closeForm(); return; }
     const { productImage, ...requestValue } = value;
-    const request = { ...requestValue, status: value['status'] === true ? 'Active' : 'Inactive' } as unknown as ProductRequest;
+    const request = {
+      ...requestValue,
+      openingStock: requestValue['openingStock'] ?? 0,
+      minimumStock: requestValue['minimumStock'] ?? 0,
+      status: value['status'] === true ? 'Active' : 'Inactive',
+    } as unknown as ProductRequest;
     const image = productImage instanceof File ? productImage : null;
     const product = this.selectedProduct();
     if (product ? !this.auth.hasPermission('products.update') : !this.auth.hasPermission('products.create')) {
