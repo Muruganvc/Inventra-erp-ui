@@ -11,6 +11,6 @@
 }
 
 <section class="products-table">
-  <div class="table-heading"><div><h2>Product catalogue</h2><p>{{ totalCount() }} products in your catalogue</p></div><span class="api-badge"><span></span> Live API data</span></div>
+  <div class="table-heading"><div><h2>Product catalogue</h2><p>{{ totalCount() }} products in your catalogue</p></div></div>
   <app-dynamic-table [columns]="columns" [rows]="products()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-products'" (queryChange)="load($event)" (rowAction)="handleAction($event)" />
 </section>

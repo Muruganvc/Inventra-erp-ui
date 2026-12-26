@@ -7,7 +7,7 @@
     <app-dynamic-form [fields]="fields()" [initialValue]="initialValue()" [submitLabel]="saving() ? 'Saving…' : feature() === 'stock-transfer' ? 'Transfer stock' : 'Record movement'" (submitted)="save($event)" />
   </section>
 } @else {
-  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>Stock balances and movement records are retrieved from the API.</p></div><span class="api-badge"><span></span> API data</span></div>
+  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>Stock balances and movement records are retrieved from the API.</p></div></div>
     <app-dynamic-table [columns]="columns()" [rows]="records()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="[]" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" />
   </section>
 }

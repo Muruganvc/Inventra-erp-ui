@@ -8,7 +8,7 @@
       <app-dynamic-form [fields]="fields()" [initialValue]="initialValue()" [mode]="mode()" [readonlyMode]="readOnly()" (submitted)="submit($event)" (cancelled)="closeForm()" />
     </section>
   }
-  <section class="data-panel"><div class="panel-heading"><div><h2>{{ config.title }} catalogue</h2><p>{{ totalCount() }} records</p></div><span class="api-badge"><span></span> API data</span></div>
+  <section class="data-panel"><div class="panel-heading"><div><h2>{{ config.title }} catalogue</h2><p>{{ totalCount() }} records</p></div></div>
     <app-dynamic-table [columns]="config.columns" [rows]="records()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="actions()" [exportFileName]="'inventra-' + config.endpoint" (queryChange)="load($event)" (rowAction)="handleAction($event)" />
   </section>
 } @else {

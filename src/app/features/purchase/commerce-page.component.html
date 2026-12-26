@@ -16,7 +16,7 @@
 
 @if (isInvoice() || isReturn() || isPayment()) {
   <section class="document-panel">
-    <div class="panel-heading"><div><span class="step-indicator">01</span><div><h2>{{ isInvoice() ? 'Invoice details' : isReturn() ? 'Return details' : 'Payment details' }}</h2><p>Fill and validate the document header before posting.</p></div></div><span class="api-badge"><span></span> Server-validated</span></div>
+    <div class="panel-heading"><div><span class="step-indicator">01</span><div><h2>{{ isInvoice() ? 'Invoice details' : isReturn() ? 'Return details' : 'Payment details' }}</h2><p>Fill and validate the document header before posting.</p></div></div></div>
     <app-dynamic-form [fields]="fields()" [initialValue]="{ invoiceDate: today, paidAt: today }" [submitLabel]="header() ? 'Update details' : 'Validate details'" (submitted)="headerReady($event)" />
     @if (isInvoice() && isSales()) {
       <div class="customer-entry">
@@ -65,5 +65,5 @@
   <div class="submit-row"><span class="permission-note">{{ canWrite() ? 'Only a successful API response commits the document and its stock movements.' : 'Your account is not authorized to submit this document.' }}</span><button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="!canWrite() || saving() || !header() || ((isInvoice() || isReturn()) && !lines().length)"><mat-icon>{{ saving() ? 'hourglass_top' : 'task_alt' }}</mat-icon>{{ saving() ? 'Submitting…' : isInvoice() ? 'Post invoice' : isReturn() ? 'Post return' : 'Record payment' }}</button></div>
   @if (!isInvoice()) { <section class="history-panel"><div class="panel-heading"><div><h2>{{ title() }} history</h2><p>{{ totalCount() }} posted records</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="[]" [exportFileName]="'inventra-' + feature() + '-history'" (queryChange)="load($event)" /></section> }
 } @else {
-  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>{{ totalCount() }} documents · {{ isSales() ? 'View prints the purchased-items receipt on the configured thermal paper width.' : 'View opens a printable invoice PDF.' }}</p></div><span class="api-badge"><span></span> API data</span></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" (rowAction)="handleRowAction($event)" /></section>
+  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>{{ totalCount() }} documents · {{ isSales() ? 'View prints the purchased-items receipt on the configured thermal paper width.' : 'View opens a printable invoice PDF.' }}</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" (rowAction)="handleRowAction($event)" /></section>
 }
