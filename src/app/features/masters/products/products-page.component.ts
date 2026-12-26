@@ -31,6 +31,12 @@ export class ProductsPageComponent {
   readonly formMode = signal<'add' | 'edit'>('add');
   readonly readonlyMode = signal(false);
   readonly selectedProduct = signal<Product | null>(null);
+  readonly formFields = computed(() => {
+    const editing = this.selectedProduct() !== null;
+    return this.baseFormFields.map((field) => field.name === 'openingStock'
+      ? { ...field, label: editing ? 'Opening stock (new products only)' : 'Opening stock', disabled: editing }
+      : field);
+  });
   readonly rowActions = computed<readonly RowAction[]>(() => [
     'view',
     ...(this.auth.hasPermission('products.update') ? ['edit' as const] : []),
@@ -47,7 +53,7 @@ export class ProductsPageComponent {
     { key: 'currentStock', label: 'Stock', type: 'number', sortable: true },
     { key: 'status', label: 'Status', type: 'status', filterable: true },
   ];
-  readonly formFields: readonly DynamicFormField[];
+  private readonly baseFormFields: readonly DynamicFormField[];
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
 
   private readonly productService = inject(ProductService);
@@ -57,7 +63,7 @@ export class ProductsPageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
-    this.formFields = [
+    this.baseFormFields = [
       { name: 'productCode', label: 'Product code', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(32)] },
       { name: 'productName', label: 'Product name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(120)] },
       { name: 'categoryId', label: 'Category', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('categories') },
