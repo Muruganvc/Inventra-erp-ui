@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
@@ -131,7 +132,7 @@ export class AdministrationPageComponent {
   closeForm(): void { this.formOpen.set(false); this.selected.set(null); }
 
   downloadDatabaseBackup(): void {
-    if (!this.auth.hasRole('Super Admin') || this.backupRunning()) return;
+    if (this.backupRunning()) return;
     this.backupRunning.set(true);
     this.service.downloadDatabaseBackup().pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -148,7 +149,11 @@ export class AdministrationPageComponent {
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
         this.notify.success('Database backup downloaded. Store it securely; it contains business and account data.');
       },
-      error: () => this.notify.error('Database backup failed. Check the API connection and server logs.'),
+      error: (error: unknown) => this.notify.error(
+        error instanceof HttpErrorResponse && error.status === 403
+          ? 'Only a Super Admin can download a database backup.'
+          : 'Database backup failed. Check the API connection and server logs.',
+      ),
     });
   }
 
