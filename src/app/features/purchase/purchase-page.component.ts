@@ -189,8 +189,9 @@ export class CommercePageComponent {
       customerAddress: this.customerAddress().trim() || null,
     };
     if (this.isSales()) {
+      const receiptSnapshot = this.salesReceiptSnapshot(salesPayload);
       this.sales.create(salesPayload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (invoice) => this.invoiceCreated(invoice),
+        next: (invoice) => this.invoiceCreated(invoice, receiptSnapshot),
         error: (error) => this.invoiceFailed(error),
       });
     } else {
@@ -260,7 +261,7 @@ export class CommercePageComponent {
     const discountTotal = invoice.discountTotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice * item.discountPercentage / 100, 0);
     const taxTotal = invoice.taxAmount ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice * (1 - item.discountPercentage / 100) * item.gstPercentage / 100, 0);
     const receipt: ThermalSalesReceipt = {
-      invoiceNumber: invoice.invoiceNumber,
+      invoiceNumber: invoice.invoiceNumber || 'Sales receipt',
       invoiceDate: invoice.invoiceDate,
       customerName: invoice.customerName ?? invoice.partyName,
       customerPhone: invoice.customerPhone,
@@ -276,8 +277,45 @@ export class CommercePageComponent {
     this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
   }
 
-  private invoiceCreated(invoice: object): void {
-    const createdInvoice = invoice as InvoiceDetail;
+  private salesReceiptSnapshot(request: SalesInvoiceRequest): InvoiceDetail {
+    return {
+      invoiceNumber: '',
+      invoiceDate: request.invoiceDate,
+      customerName: request.customerName ?? undefined,
+      customerPhone: request.customerPhone ?? undefined,
+      lines: this.lines().map((line) => ({
+        productName: line.productName,
+        quantity: line.quantity,
+        rate: line.rate,
+        discountPercentage: line.discountPercentage,
+        gstPercentage: line.gstPercentage,
+      })),
+      subtotal: this.subtotal(),
+      discountTotal: this.discountTotal(),
+      taxAmount: this.taxTotal(),
+      totalAmount: this.grandTotal(),
+      paidAmount: this.paidAmount(),
+      balanceAmount: this.balanceDue(),
+      paymentMethod: request.paymentMethod,
+    };
+  }
+
+  private invoiceCreated(invoice: object | null | undefined, salesSnapshot?: InvoiceDetail): void {
+    const response = invoice && typeof invoice === 'object' ? invoice as Partial<InvoiceDetail> : {};
+    const createdInvoice: InvoiceDetail = salesSnapshot ? {
+      ...salesSnapshot,
+      ...response,
+      invoiceNumber: response.invoiceNumber ?? salesSnapshot.invoiceNumber,
+      invoiceDate: response.invoiceDate ?? salesSnapshot.invoiceDate,
+      lines: response.lines?.length ? response.lines : salesSnapshot.lines,
+      subtotal: response.subtotal ?? salesSnapshot.subtotal,
+      discountTotal: response.discountTotal ?? salesSnapshot.discountTotal,
+      taxAmount: response.taxAmount ?? salesSnapshot.taxAmount,
+      totalAmount: response.totalAmount ?? salesSnapshot.totalAmount,
+      paidAmount: response.paidAmount ?? salesSnapshot.paidAmount,
+      balanceAmount: response.balanceAmount ?? salesSnapshot.balanceAmount,
+      paymentMethod: response.paymentMethod ?? salesSnapshot.paymentMethod,
+    } : response as InvoiceDetail;
     this.latestInvoice.set(createdInvoice);
     this.showPrintPrompt.set(this.isSales());
     this.notify.success(`${this.partyName()} invoice created. Stock is updated by the API.`);
