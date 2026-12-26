@@ -16,7 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   return next(authorized).pipe(catchError((error: unknown) => {
     if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
     if (demoSession) return throwError(() => error);
-    if (error.status === 401 && apiRequest && !request.url.includes('/auth/refresh') && !request.url.includes('/auth/login')) {
+    if (error.status === 401 && apiRequest && !request.url.includes('/auth/refresh') && !request.url.includes('/auth/login') && !request.url.includes('/auth/logout')) {
       return auth.refresh().pipe(switchMap((refreshed) => {
         if (!refreshed) {
           auth.clearSession();
