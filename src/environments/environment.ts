@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'https://localhost:7253/api',
+  apiBaseUrl: 'https://inventra-erp-api.onrender.com/api',
   companyName: 'Vennila Electricals and Rewing Works',
   demoAuthEnabled: false,
   demoCredentials: {
