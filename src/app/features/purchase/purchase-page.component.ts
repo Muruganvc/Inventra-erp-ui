@@ -9,6 +9,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { BehaviorSubject, catchError, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -27,6 +28,7 @@ import { CommerceQueryService } from '../commerce/commerce-query.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/services/thermal-receipt-print.service';
 import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
+import { InvoicePaymentHistory, PaymentHistoryDialogComponent } from './payment-history-dialog.component';
 
 interface ProductOption extends DynamicFormOption {
   barcode?: string;
@@ -157,7 +159,10 @@ export class CommercePageComponent {
   });
   readonly customerEmail = signal('');
   readonly customerAddress = signal('');
-  readonly rowActions = computed<readonly RowAction[]>(() => this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : []);
+  readonly rowActions = computed<readonly RowAction[]>(() => {
+    if (this.isPayment()) return ['history'];
+    return this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : [];
+  });
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
 
   private readonly route = inject(ActivatedRoute);
@@ -170,6 +175,7 @@ export class CommercePageComponent {
   private readonly companyProfile = inject(CompanyProfileService);
   private readonly receiptPrinter = inject(ThermalReceiptPrintService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
   private readonly paymentCustomerId = new BehaviorSubject<number | null>(null);
   readonly paymentInvoiceOptions$ = this.paymentCustomerId.pipe(
     distinctUntilChanged(),
@@ -350,6 +356,27 @@ export class CommercePageComponent {
 
   handleRowAction = (event: DynamicTableAction<CommerceRecord>): void => {
     if (event.action === 'view') this.printInvoice(event.row);
+    if (event.action === 'history') this.showPaymentHistory(event.row);
+  };
+
+  private showPaymentHistory = (row: CommerceRecord): void => {
+    const invoiceId = Number(row[this.isSales() ? 'salesId' : 'purchaseId']);
+    if (!Number.isSafeInteger(invoiceId) || invoiceId <= 0) {
+      this.notify.error('Payment history is unavailable because the invoice reference is missing.');
+      return;
+    }
+
+    this.queries.paymentHistory<InvoicePaymentHistory>(`${this.isSales() ? 'customer' : 'supplier'}-payments`, invoiceId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (history) => this.dialog.open(PaymentHistoryDialogComponent, {
+          data: history,
+          width: '42rem',
+          maxWidth: 'calc(100vw - 2rem)',
+          autoFocus: 'first-tabbable',
+        }),
+        error: () => this.notify.error('Payment history could not be loaded.'),
+      });
   };
 
   print = (invoice: InvoiceDetail): void => {
@@ -560,7 +587,7 @@ export class CommercePageComponent {
     }
     if (this.isReturn()) {
       this.fields.set([
-        { name: this.isSales() ? 'salesId' : 'purchaseId', label: `${this.isSales() ? 'Sales' : 'Purchase'} invoice`, type: 'autocomplete', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${this.isSales() ? 'sales' : 'purchase'}-invoices`) },
+        { name: this.isSales() ? 'salesId' : 'purchaseId', label: `${this.isSales() ? 'Sales' : 'Purchase'} invoice`, type: 'autocomplete', required: true, searchable: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${this.isSales() ? 'sales' : 'purchase'}-invoices`) },
         { name: 'reason', label: 'Return reason', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1 },
       ]);
       this.columns.set([
@@ -574,7 +601,7 @@ export class CommercePageComponent {
       const customerPayment = this.isSales();
       this.fields.set([
         { name: customerPayment ? 'customerId' : 'supplierId', label: this.partyName(), type: customerPayment ? 'autocomplete' : 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${customerPayment ? 'customer-payment-customers' : 'suppliers'}`), ...(customerPayment ? { clearOnChange: ['salesId'], searchable: true, validators: [selectedCustomerOptionValidator], validationMessages: { selectionRequired: 'Select a customer from the list.' } } : {}) },
-        { name: customerPayment ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, disabled: customerPayment, row: 1, columns: 2, columnSpan: 1, options$: customerPayment ? this.paymentInvoiceOptions$ : this.queries.options('lookups/purchase-invoices') },
+        { name: customerPayment ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, searchable: true, disabled: customerPayment, row: 1, columns: 2, columnSpan: 1, options$: customerPayment ? this.paymentInvoiceOptions$ : this.queries.options('lookups/purchase-invoices') },
         { name: 'amount', label: 'Payment amount', type: 'number', required: true, row: 2, columns: 3, columnSpan: 1, validators: [Validators.min(0.01)] },
         { name: 'paidAt', label: 'Payment date', type: 'date', required: true, row: 2, columns: 3, columnSpan: 1, defaultValue: new Date().toISOString().slice(0, 10) },
         { name: 'method', label: 'Payment method', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options: this.paymentOptions(this.isSales()) },

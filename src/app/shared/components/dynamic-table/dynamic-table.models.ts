@@ -1,7 +1,7 @@
 import { TemplateRef } from '@angular/core';
 
 export type DynamicTableValueType = 'text' | 'status' | 'date' | 'currency' | 'number';
-export type RowAction = 'view' | 'edit' | 'delete';
+export type RowAction = 'view' | 'edit' | 'delete' | 'history';
 
 export interface DynamicTableColumn<T extends object = Record<string, unknown>> {
   key: keyof T & string;

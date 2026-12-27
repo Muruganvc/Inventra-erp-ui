@@ -31,6 +31,10 @@ export class CommerceQueryService {
     return this.api.get<T>(`${resource}/${id}`);
   };
 
+  paymentHistory = <T>(resource: string, invoiceId: number): Observable<T> => {
+    return this.api.get<T>(`${resource}/invoices/${invoiceId}/history`);
+  };
+
   byBarcode = <T>(code: string): Observable<T> => {
     return this.api.get<T>('products/by-barcode', { code });
   };

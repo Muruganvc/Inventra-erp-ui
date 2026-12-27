@@ -54,6 +54,7 @@
                 }
                 @if (actions().length) { <td class="actions-cell">
                   @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
+                  @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
                   @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
                   @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
                 </td> }

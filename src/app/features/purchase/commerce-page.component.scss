@@ -18,7 +18,7 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .step-indicator { display: grid; place-items: center; flex: 0 0 1.7rem; width: 1.7rem; height: 1.7rem; border-radius: .55rem; background: #e4f5ed; color: var(--brand); font-size: .72rem; font-weight: 800; }
 .api-badge { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .55rem; border-radius: 99px; background: #e8f7ef; color: #067647; font-size: .68rem; font-weight: 700; }
 .api-badge span { width: .4rem; height: .4rem; border-radius: 50%; background: #12a66a; }
-.line-entry { display: grid; grid-template-columns: minmax(12rem, 2fr) repeat(4, minmax(6.5rem, 1fr)) auto; align-items: start; gap: .65rem; }
+.line-entry { display: grid; grid-template-columns: minmax(18rem, 3fr) minmax(5rem, .75fr) minmax(8rem, 1.4fr) repeat(2, minmax(4.5rem, .55fr)) auto; align-items: start; gap: .65rem; }
 .line-entry.return-entry { grid-template-columns: minmax(12rem, 2fr) minmax(7rem, 1fr) auto; }
 .line-entry mat-form-field { width: 100%; }
 .barcode-entry { display: flex; grid-column: 1 / -1; align-items: flex-start; gap: .55rem; }

@@ -2,7 +2,7 @@
 .table-shell { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; overflow: visible; }
 .table-toolbar, .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem; }
 .table-toolbar { border-bottom: 1px solid var(--border); }
-.search-box { display: flex; align-items: center; gap: .55rem; max-width: 25rem; width: 100%; padding: .62rem .8rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: .65rem; color: var(--text-secondary); }
+.search-box { display: flex; flex: 1 1 auto; align-items: center; gap: .55rem; min-width: 0; padding: .62rem .8rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: .65rem; color: var(--text-secondary); }
 .search-box mat-icon { font-size: 1.2rem; width: 1.2rem; height: 1.2rem; }
 .search-box input { border: 0; outline: 0; width: 100%; color: var(--text-primary); background: transparent; font: inherit; }
 .table-tools, .pagination { display: flex; align-items: center; gap: .65rem; }
