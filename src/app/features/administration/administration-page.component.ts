@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Observable, finalize } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -133,9 +133,17 @@ export class AdministrationPageComponent {
   closeForm = (): void => { this.formOpen.set(false); this.selected.set(null); };
 
   downloadDatabaseBackup = (): void => {
+    this.downloadBackup(this.service.downloadDatabaseBackup(), 'inventra-erp-backup', 'Database backup downloaded. Store it securely; it contains business and account data.');
+  };
+
+  downloadDatabaseRestoreScript = (): void => {
+    this.downloadBackup(this.service.downloadDatabaseRestoreScript(), 'inventra-erp-restore-script', 'Restore script downloaded. Store it securely; it contains business and account data.');
+  };
+
+  private downloadBackup = (request: Observable<Blob>, fileNamePrefix: string, successMessage: string): void => {
     if (this.backupRunning()) return;
     this.backupRunning.set(true);
-    this.service.downloadDatabaseBackup().pipe(
+    request.pipe(
       takeUntilDestroyed(this.destroyRef),
       finalize(() => this.backupRunning.set(false)),
     ).subscribe({
@@ -143,16 +151,16 @@ export class AdministrationPageComponent {
         const downloadUrl = URL.createObjectURL(backup);
         const link = document.createElement('a');
         link.href = downloadUrl;
-        link.download = `inventra-erp-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
+        link.download = `${fileNamePrefix}-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
         document.body.append(link);
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-        this.notify.success('Database backup downloaded. Store it securely; it contains business and account data.');
+        this.notify.success(successMessage);
       },
       error: (error: unknown) => this.notify.error(
         error instanceof HttpErrorResponse && error.status === 403
-          ? 'Only a Super Admin can download a database backup.'
+          ? 'Only a Super Admin can download database backup files.'
           : 'Database backup failed. Try again later or contact support.',
       ),
     });
