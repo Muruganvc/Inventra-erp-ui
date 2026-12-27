@@ -7,6 +7,7 @@ import { MatNativeDateModule } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { NotificationService } from '../../core/services/notification.service';
@@ -49,7 +50,7 @@ const REPORTS: Record<string, ReportDefinition> = {
 
 @Component({
   selector: 'app-reports-page', standalone: true,
-  imports: [CommonModule, DynamicTableComponent, ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatNativeDateModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  imports: [CommonModule, DynamicTableComponent, ReactiveFormsModule, MatButtonModule, MatDatepickerModule, MatNativeDateModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, RouterLink],
   templateUrl: './reports-page.component.html', styleUrl: './reports-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReportsPageComponent {

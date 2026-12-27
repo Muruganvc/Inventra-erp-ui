@@ -15,7 +15,7 @@
 table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: .86rem; }
 th, td { text-align: left; border-bottom: 1px solid var(--border); padding: .78rem .85rem; white-space: nowrap; }
 th { color: var(--text-secondary); font-size: .74rem; text-transform: uppercase; letter-spacing: .045em; background: var(--surface-subtle); font-weight: 700; }
-tbody tr:hover { background: #f8fafc; }
+tbody tr:hover { background: var(--surface-subtle); }
 th.sortable { cursor: pointer; user-select: none; }
 .sort-indicator { margin-left: .35rem; color: var(--brand); }
 .check-cell { width: 2.8rem; text-align: center; }
@@ -28,7 +28,7 @@ th.sortable { cursor: pointer; user-select: none; }
 .actions-heading { z-index: 3; text-align: right; }
 .actions-cell { z-index: 1; text-align: right; }
 thead .actions-heading { background: var(--surface-subtle); }
-tbody tr:hover .actions-cell { background: #f8fafc; }
+tbody tr:hover .actions-cell { background: var(--surface-subtle); }
 .actions-cell button.mat-mdc-icon-button {
   --mat-icon-button-state-layer-size: 2rem;
   --mat-icon-button-hover-state-layer-opacity: 0.18;

@@ -7,7 +7,7 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
 .data-panel, .profile-panel, .security-panel { padding: 1.05rem; border: 1px solid var(--border); border-radius: .95rem; background: var(--surface); box-shadow: 0 2px 6px #102d3608; }
 .data-panel { padding: .9rem; }
-.form-panel { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: #fbfcfd; }
+.form-panel { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-subtle); }
 .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .panel-heading h2 { margin: .1rem 0 0; font-size: 1rem; }
 .panel-heading p { margin: .35rem 0 0; color: var(--text-secondary); font-size: .78rem; line-height: 1.5; }

@@ -50,9 +50,18 @@
       </button>
       <mat-menu #profileMenu="matMenu">
         @if (pwaInstall.canInstall() || pwaInstall.isIos()) { <button mat-menu-item (click)="installApp()"><mat-icon>install_mobile</mat-icon><span>Add Inventra to home screen</span></button> }
+        <button mat-menu-item [matMenuTriggerFor]="themeMenu"><mat-icon>palette</mat-icon><span>Theme</span></button>
         <button mat-menu-item routerLink="/administration/profile"><mat-icon>manage_accounts</mat-icon><span>Profile settings</span></button>
         <button mat-menu-item routerLink="/administration/change-password"><mat-icon>lock_reset</mat-icon><span>Change password</span></button>
         <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon><span>Sign out</span></button>
+      </mat-menu>
+      <mat-menu #themeMenu="matMenu">
+        @for (mode of theme.modes; track mode.id) {
+          <button mat-menu-item type="button" (click)="theme.setMode(mode.id)" [attr.aria-label]="mode.label + (theme.currentMode() === mode.id ? ', selected' : '')">
+            <mat-icon>{{ mode.icon }}</mat-icon><span>{{ mode.label }}</span>
+            @if (theme.currentMode() === mode.id) { <mat-icon>check</mat-icon> }
+          </button>
+        }
       </mat-menu>
     </mat-toolbar>
 

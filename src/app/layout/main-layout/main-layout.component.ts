@@ -15,6 +15,7 @@ import { LoadingService } from '../../core/services/loading.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { PwaInstallService } from '../../core/services/pwa-install.service';
+import { ThemeService } from '../../core/services/theme.service';
 import { GuestOrderService } from '../../features/commerce/guest-order.service';
 import { NavigationItem, NAVIGATION } from './navigation.model';
 
@@ -39,6 +40,7 @@ export class MainLayoutComponent {
   readonly year = new Date().getFullYear();
   readonly companyProfile = inject(CompanyProfileService);
   readonly pwaInstall = inject(PwaInstallService);
+  readonly theme = inject(ThemeService);
   readonly loading = inject(LoadingService);
 
   readonly auth = inject(AuthService);
