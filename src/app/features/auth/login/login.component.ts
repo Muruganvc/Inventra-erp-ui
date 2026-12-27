@@ -23,6 +23,7 @@ export class LoginComponent {
   readonly demoCredentials = environment.demoCredentials;
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
+  readonly passwordVisible = signal(false);
   readonly form = inject(FormBuilder).nonNullable.group({
     email: [environment.demoAuthEnabled ? environment.demoCredentials.email : '', [Validators.required, Validators.email]],
     password: [environment.demoAuthEnabled ? environment.demoCredentials.password : '', [Validators.required, Validators.minLength(8)]],
@@ -31,6 +32,10 @@ export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  setPasswordVisibility(visible: boolean): void {
+    this.passwordVisible.set(visible);
+  }
 
   submit(): void {
     this.form.markAllAsTouched();
