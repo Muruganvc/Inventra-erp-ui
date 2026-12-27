@@ -43,7 +43,7 @@
             <input matInput placeholder="Search products" [ngModel]="productSearch()" (ngModelChange)="productSearchChanged($event)" [matAutocomplete]="productAuto" />
             <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayProduct">
               @for (product of filteredProductOptions(); track product.value) {
-                <mat-option [value]="product">{{ product.label }} @if (product.brandName) { · {{ product.brandName }} }@if (product.companyName && product.companyName !== product.brandName) { · {{ product.companyName }} }@if (product.currentStock !== undefined) { · Available {{ product.currentStock }} }</mat-option>
+                <mat-option [value]="product">{{ productDisplayLabel(product) }}@if (product.currentStock !== undefined) { · Available {{ product.currentStock }} }</mat-option>
               }
             </mat-autocomplete>
           </mat-form-field>

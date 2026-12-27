@@ -28,6 +28,7 @@ import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/se
 
 interface ProductOption extends DynamicFormOption {
   barcode?: string;
+  brandId?: number | null;
   brandName?: string;
   companyName?: string;
   purchasePrice?: number;
@@ -35,9 +36,34 @@ interface ProductOption extends DynamicFormOption {
   gstPercentage?: number;
   currentStock?: number;
 }
+interface ProductCatalogRecord {
+  id: number;
+  productName: string;
+  barcode?: string;
+  brandId?: number | null;
+  brandName?: string;
+  companyName?: string;
+  purchasePrice?: number;
+  sellingPrice?: number;
+  gstPercentage?: number;
+  currentStock?: number;
+}
+interface BrandCatalogRecord {
+  id: number;
+  name: string;
+  companyName?: string;
+}
+function isProductOption(value: unknown): value is ProductOption {
+  return typeof value === 'object'
+    && value !== null
+    && 'label' in value
+    && typeof value.label === 'string'
+    && 'value' in value
+    && (typeof value.value === 'number' || typeof value.value === 'string' || typeof value.value === 'boolean');
+}
 interface CommerceRecord extends Record<string, unknown> { id: number; }
 interface DraftLine { productId: number; productName: string; quantity: number; rate: number; discountPercentage: number; gstPercentage: number; }
-interface InvoiceLineDetail { productName: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
+interface InvoiceLineDetail { productId?: number; productName: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
 interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
 
 const LABELS: Record<string, string> = {
@@ -79,7 +105,7 @@ export class CommercePageComponent {
     );
   });
   readonly displayProduct = (value: unknown): string =>
-    typeof value === 'object' && value !== null && 'label' in value && typeof value.label === 'string' ? value.label : '';
+    isProductOption(value) ? this.productDisplayLabel(value) : '';
   readonly partyOptions = signal<readonly DynamicFormOption[]>([]);
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
@@ -162,6 +188,17 @@ export class CommercePageComponent {
     this.draftRate.set('');
     this.draftGst.set('');
   }
+  productDisplayLabel(product: ProductOption): string {
+    const brand = product.brandName?.trim();
+    const company = product.companyName?.trim();
+    if (!brand && !company) {
+      const status = product.brandId === null ? 'Brand not assigned' : product.brandId ? 'Brand unavailable' : '';
+      return status ? `${product.label} - ${status}` : product.label;
+    }
+    return [product.label, brand, company && company.toLocaleLowerCase() !== brand?.toLocaleLowerCase() ? company : '']
+      .filter(Boolean)
+      .join(' - ');
+  }
   selectedProductChanged(id: number | string): void {
     const productId = Number(id);
     this.draftProductId.set(Number.isSafeInteger(productId) && productId > 0 ? productId : '');
@@ -184,7 +221,7 @@ export class CommercePageComponent {
       this.notify.error('Check product, quantity, rate, discount, and GST values. Percentages must be between 0 and 100.');
       return;
     }
-    this.lines.update((items) => [...items, { productId: Number(product.value), productName: product.label, quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
+    this.lines.update((items) => [...items, { productId: Number(product.value), productName: this.productDisplayLabel(product), quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
     this.productSearch.set(''); this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
   }
 
@@ -295,7 +332,7 @@ export class CommercePageComponent {
   private printCustomerReceipt(invoice: InvoiceDetail, printWindow: Window | null): void {
     if (!printWindow) return;
     const items = (invoice.lines ?? []).map((line) => ({
-      name: line.productName,
+      name: this.invoiceLineDisplayName(line),
       quantity: line.quantity,
       unitPrice: line.rate ?? line.sellingPrice ?? 0,
       discountPercentage: line.discountPercentage ?? 0,
@@ -319,6 +356,28 @@ export class CommercePageComponent {
       paymentMethod: invoice.paymentMethod,
     };
     this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
+  }
+
+  private invoiceLineDisplayName(line: InvoiceLineDetail): string {
+    const product = line.productId == null
+      ? undefined
+      : this.productOptions().find((option) => Number(option.value) === line.productId);
+    const brandName = line.brandName?.trim() || product?.brandName?.trim();
+    const companyName = line.companyName?.trim() || product?.companyName?.trim();
+    const suffix = [brandName, companyName && companyName.toLocaleLowerCase() !== brandName?.toLocaleLowerCase() ? companyName : '']
+      .filter(Boolean)
+      .join(' - ');
+    const name = line.productName.trim();
+    if (suffix) {
+      return name.toLocaleLowerCase().endsWith(` - ${suffix.toLocaleLowerCase()}`) ? name : `${name} - ${suffix}`;
+    }
+    if (line.brandId === null || product?.brandId === null) {
+      return name.toLocaleLowerCase().endsWith(' - brand not assigned') ? name : `${name} - Brand not assigned`;
+    }
+    if (line.brandId || product?.brandId) {
+      return name.toLocaleLowerCase().endsWith(' - brand unavailable') ? name : `${name} - Brand unavailable`;
+    }
+    return name;
   }
 
   private salesReceiptSnapshot(request: SalesInvoiceRequest): InvoiceDetail {
@@ -351,7 +410,12 @@ export class CommercePageComponent {
       ...response,
       invoiceNumber: response.invoiceNumber ?? salesSnapshot.invoiceNumber,
       invoiceDate: response.invoiceDate ?? salesSnapshot.invoiceDate,
-      lines: response.lines?.length ? response.lines : salesSnapshot.lines,
+      lines: response.lines?.length
+        ? response.lines.map((line, index) => ({
+          ...line,
+          productName: salesSnapshot.lines?.[index]?.productName ?? line.productName,
+        }))
+        : salesSnapshot.lines,
       subtotal: response.subtotal ?? salesSnapshot.subtotal,
       discountTotal: response.discountTotal ?? salesSnapshot.discountTotal,
       taxAmount: response.taxAmount ?? salesSnapshot.taxAmount,
@@ -468,7 +532,88 @@ export class CommercePageComponent {
     if (this.isInvoice() && !this.isSales()) {
       this.queries.options('lookups/suppliers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => { this.partyOptions.set(items); this.configure(); }, error: () => this.notify.error('Supplier options could not be loaded.') });
     }
-    this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => this.productOptions.set(items), error: () => this.notify.error('Product options could not be loaded.') });
+    if (this.isSales()) {
+      this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (items) => {
+          if (items.length && items.some((product) =>
+            product.brandId === undefined
+              ? !product.brandName && !product.companyName
+              : product.brandId !== null && (!product.brandName || !product.companyName),
+          )) {
+            this.enrichSalesProductBrands(items);
+          } else {
+            this.productOptions.set(items);
+          }
+        },
+        error: () => this.notify.error('Product options could not be loaded.'),
+      });
+    } else {
+      this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => this.productOptions.set(items), error: () => this.notify.error('Product options could not be loaded.') });
+    }
+  }
+
+  private enrichSalesProductBrands(options: readonly ProductOption[], page = 1, loaded: readonly ProductCatalogRecord[] = []): void {
+    const pageSize = 200;
+    this.queries.list<ProductCatalogRecord>('products', { page, pageSize }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        const products = [...loaded, ...result.items];
+        if (products.length < result.totalCount) {
+          this.enrichSalesProductBrands(options, page + 1, products);
+          return;
+        }
+        if (products.some((product) => product.brandId != null && (!product.brandName || !product.companyName))) {
+          this.loadSalesBrandCatalog(options, products);
+        } else {
+          this.applySalesBrandDetails(options, products, []);
+        }
+      },
+      error: () => {
+        this.productOptions.set(options);
+        this.notify.error('Brand details could not be loaded. Check products.read permission.');
+      },
+    });
+  }
+
+  private loadSalesBrandCatalog(
+    options: readonly ProductOption[],
+    products: readonly ProductCatalogRecord[],
+    page = 1,
+    loaded: readonly BrandCatalogRecord[] = [],
+  ): void {
+    this.queries.list<BrandCatalogRecord>('brands', { page, pageSize: 200 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        const brands = [...loaded, ...result.items];
+        if (brands.length < result.totalCount) {
+          this.loadSalesBrandCatalog(options, products, page + 1, brands);
+          return;
+        }
+        this.applySalesBrandDetails(options, products, brands);
+      },
+      error: () => {
+        this.applySalesBrandDetails(options, products, []);
+        this.notify.error('Brand names loaded, but company names could not be retrieved.');
+      },
+    });
+  }
+
+  private applySalesBrandDetails(
+    options: readonly ProductOption[],
+    products: readonly ProductCatalogRecord[],
+    brands: readonly BrandCatalogRecord[],
+  ): void {
+    const catalog = new Map(products.map((product) => [product.id, product]));
+    const brandCatalog = new Map(brands.map((brand) => [brand.id, brand]));
+    this.productOptions.set(options.map((option) => {
+      const product = catalog.get(Number(option.value));
+      const brandId = option.brandId ?? product?.brandId;
+      const brand = brandId == null ? undefined : brandCatalog.get(brandId);
+      return {
+        ...option,
+        brandId,
+        brandName: option.brandName || product?.brandName || brand?.name,
+        companyName: option.companyName || product?.companyName || brand?.companyName,
+      };
+    }));
   }
 
   private clearCustomerDetails(): void {
