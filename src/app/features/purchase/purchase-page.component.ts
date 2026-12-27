@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +28,8 @@ import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/se
 
 interface ProductOption extends DynamicFormOption {
   barcode?: string;
+  brandName?: string;
+  companyName?: string;
   purchasePrice?: number;
   sellingPrice?: number;
   gstPercentage?: number;
@@ -45,7 +48,7 @@ const SALES_LABELS: Record<string, string> = { 'sales-entry': 'Sales entry', 'po
 
 @Component({
   selector: 'app-commerce-page', standalone: true,
-  imports: [DynamicFormComponent, DynamicTableComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [DynamicFormComponent, DynamicTableComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './commerce-page.component.html', styleUrl: './commerce-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommercePageComponent {
@@ -65,6 +68,18 @@ export class CommercePageComponent {
   readonly fields = signal<readonly DynamicFormField[]>([]);
   readonly columns = signal<readonly DynamicTableColumn<CommerceRecord>[]>([]);
   readonly productOptions = signal<readonly ProductOption[]>([]);
+  readonly productSearch = signal<string | ProductOption>('');
+  readonly filteredProductOptions = computed(() => {
+    const query = this.productSearch();
+    const search = (typeof query === 'string' ? query : '').trim().toLocaleLowerCase();
+    if (!search) return this.productOptions();
+    return this.productOptions().filter((product) =>
+      [product.label, product.brandName, product.companyName, product.barcode]
+        .some((value) => value?.toLocaleLowerCase().includes(search) ?? false),
+    );
+  });
+  readonly displayProduct = (value: unknown): string =>
+    typeof value === 'object' && value !== null && 'label' in value && typeof value.label === 'string' ? value.label : '';
   readonly partyOptions = signal<readonly DynamicFormOption[]>([]);
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
@@ -136,10 +151,22 @@ export class CommercePageComponent {
   }
 
   headerReady(value: Record<string, unknown>): void { this.header.set(value); }
+  productSearchChanged(value: string | ProductOption): void {
+    if (typeof value !== 'string') {
+      this.productSearch.set(value);
+      if (typeof value.value === 'number' || typeof value.value === 'string') this.selectedProductChanged(value.value);
+      return;
+    }
+    this.productSearch.set(value);
+    this.draftProductId.set('');
+    this.draftRate.set('');
+    this.draftGst.set('');
+  }
   selectedProductChanged(id: number | string): void {
     const productId = Number(id);
     this.draftProductId.set(Number.isSafeInteger(productId) && productId > 0 ? productId : '');
-    const product = this.productOptions().find((item) => item.value === productId);
+    const product = this.productOptions().find((item) => Number(item.value) === productId);
+    this.productSearch.set(product ?? '');
     const price = this.isSales() ? product?.sellingPrice : product?.purchasePrice;
     this.draftRate.set(typeof price === 'number' && Number.isFinite(price) ? price : '');
     this.draftGst.set(typeof product?.gstPercentage === 'number' && Number.isFinite(product.gstPercentage) ? product.gstPercentage : '');
@@ -158,7 +185,7 @@ export class CommercePageComponent {
       return;
     }
     this.lines.update((items) => [...items, { productId: Number(product.value), productName: product.label, quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
-    this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
+    this.productSearch.set(''); this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
   }
 
   removeLine(index: number): void { this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index)); }
@@ -376,6 +403,12 @@ export class CommercePageComponent {
     this.rows.set([]);
     this.totalCount.set(0);
     this.lines.set([]);
+    this.productSearch.set('');
+    this.draftProductId.set('');
+    this.draftQuantity.set('');
+    this.draftRate.set('');
+    this.draftDiscount.set('');
+    this.draftGst.set('');
     this.header.set(null);
     this.latestInvoice.set(null);
     this.showPrintPrompt.set(false);

@@ -37,7 +37,19 @@
       <div class="panel-heading"><div><span class="step-indicator">02</span><div><h2>{{ isReturn() ? 'Return lines' : 'Products and amounts' }}</h2><p>All line values are recalculated and validated by the API at commit.</p></div></div></div>
       <div class="line-entry" [class.return-entry]="isReturn()">
         @if (feature() === 'pos-billing') { <div class="barcode-entry"><mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Scan / enter barcode</mat-label><input matInput [ngModel]="barcodeQuery()" (ngModelChange)="barcodeQuery.set($event)" (keyup.enter)="searchBarcode()" /></mat-form-field><button mat-stroked-button type="button" (click)="searchBarcode()"><mat-icon>qr_code_scanner</mat-icon> Find</button></div> }
-        <mat-form-field appearance="outline" class="product-select" subscriptSizing="dynamic"><mat-label>Product</mat-label><mat-select [ngModel]="draftProductId()" (ngModelChange)="selectedProductChanged($event)"><mat-option value="">Select a product</mat-option>@for (product of productOptions(); track product.value) { <mat-option [value]="product.value">{{ product.label }} @if (isSales() && product.currentStock !== undefined) { · available {{ product.currentStock }} }</mat-option> }</mat-select></mat-form-field>
+        @if (isSales()) {
+          <mat-form-field appearance="outline" class="product-select" subscriptSizing="dynamic">
+            <mat-label>Product</mat-label>
+            <input matInput placeholder="Search products" [ngModel]="productSearch()" (ngModelChange)="productSearchChanged($event)" [matAutocomplete]="productAuto" />
+            <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayProduct">
+              @for (product of filteredProductOptions(); track product.value) {
+                <mat-option [value]="product">{{ product.label }} @if (product.brandName) { · {{ product.brandName }} }@if (product.companyName && product.companyName !== product.brandName) { · {{ product.companyName }} }@if (product.currentStock !== undefined) { · Available {{ product.currentStock }} }</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+        } @else {
+          <mat-form-field appearance="outline" class="product-select" subscriptSizing="dynamic"><mat-label>Product</mat-label><mat-select [ngModel]="draftProductId()" (ngModelChange)="selectedProductChanged($event)"><mat-option value="">Select a product</mat-option>@for (product of productOptions(); track product.value) { <mat-option [value]="product.value">{{ product.label }}</mat-option> }</mat-select></mat-form-field>
+        }
         <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Quantity</mat-label><input matInput type="number" min="0.001" [ngModel]="draftQuantity()" (ngModelChange)="draftQuantity.set($event ?? '')" /></mat-form-field>
         @if (!isReturn()) { <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>{{ isSales() ? 'Selling price' : 'Purchase rate' }}</mat-label><input matInput type="number" min="0" [ngModel]="draftRate()" (ngModelChange)="draftRate.set($event ?? '')" /></mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Discount %</mat-label><input matInput type="number" min="0" max="100" [ngModel]="draftDiscount()" (ngModelChange)="draftDiscount.set($event ?? '')" /></mat-form-field>
