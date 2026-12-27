@@ -37,7 +37,9 @@
       <button mat-icon-button type="button" [attr.aria-label]="isMobile() ? (mobileOpen() ? 'Close navigation' : 'Open navigation') : (sidebarCollapsed() ? 'Expand navigation' : 'Collapse navigation')" [attr.aria-expanded]="isMobile() ? mobileOpen() : !sidebarCollapsed()" (click)="toggleMenu()"><mat-icon>{{ isMobile() ? 'menu' : sidebarCollapsed() ? 'menu_open' : 'menu' }}</mat-icon></button>
       <div class="breadcrumb-wrap"><span class="breadcrumb-root">{{ companyProfile.companyName() }}</span><mat-icon>chevron_right</mat-icon><span class="breadcrumb-current">{{ breadcrumbs()[breadcrumbs().length - 1] }}</span></div>
       <span class="toolbar-spacer"></span>
-      <button mat-icon-button type="button" aria-label="Notifications" (click)="showNotifications()"><mat-icon>notifications_none</mat-icon><span class="notification-dot"></span></button>
+      <button mat-icon-button class="notification-button" type="button" [attr.aria-label]="pendingGuestOrderCount() > 0 ? 'Notifications, ' + pendingGuestOrderCount() + ' pending guest orders' : 'Notifications'" (click)="showNotifications()"><mat-icon>notifications_none</mat-icon>
+        @if (pendingGuestOrderCount() > 0) { <span class="notification-count">{{ pendingGuestOrderCount() }}</span> } @else { <span class="notification-dot"></span> }
+      </button>
       <button mat-button class="profile-button" [matMenuTriggerFor]="profileMenu">
         <span class="profile-content"><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span><span class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user' }}</span><mat-icon>expand_more</mat-icon></span>
       </button>

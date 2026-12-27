@@ -38,6 +38,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     { label: 'Sales entry', icon: 'add_shopping_cart', route: '/sales/sales-entry', permission: 'sales.create' },
     { label: 'POS billing', icon: 'point_of_sale', route: '/sales/pos-billing', permission: 'sales.create' },
     { label: 'Sales invoices', icon: 'receipt', route: '/sales/sales-invoices', permission: 'sales.read' },
+    { label: 'Guest order requests', icon: 'shopping_bag', route: '/sales/guest-orders', permission: 'sales.read' },
     { label: 'Sales returns', icon: 'assignment_return', route: '/sales/sales-returns', permission: 'sales.return' },
     { label: 'Customer payments', icon: 'payments', route: '/sales/customer-payments', permission: 'customer-payments.create' },
   ] },

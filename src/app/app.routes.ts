@@ -5,6 +5,10 @@ import { MainLayoutComponent } from './layout/main-layout/main-layout.component'
 
 export const routes: Routes = [
 	{
+		path: 'shop',
+		loadComponent: () => import('./features/storefront/storefront.component').then((module) => module.StorefrontComponent),
+	},
+	{
 		path: 'login',
 		loadComponent: () => import('./features/auth/login/login.component').then((module) => module.LoginComponent),
 	},
@@ -40,6 +44,11 @@ export const routes: Routes = [
 				data: { commerce: 'purchase' },
 				canActivate: [featurePermissionGuard],
 				loadComponent: () => import('./features/purchase/purchase-page.component').then((module) => module.CommercePageComponent),
+			},
+			{
+				path: 'sales/guest-orders',
+				data: { permission: 'sales.read' },
+				loadComponent: () => import('./features/sales/guest-orders-page.component').then((module) => module.GuestOrdersPageComponent),
 			},
 			{
 				path: 'sales/:feature',

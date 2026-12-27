@@ -16,6 +16,7 @@ import { LoadingService } from '../../core/services/loading.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { PwaInstallService } from '../../core/services/pwa-install.service';
+import { GuestOrderService } from '../../features/commerce/guest-order.service';
 import { NavigationItem, NAVIGATION } from './navigation.model';
 
 interface DatabaseInfo {
@@ -60,6 +61,8 @@ export class MainLayoutComponent {
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly guestOrders = inject(GuestOrderService);
+  readonly pendingGuestOrderCount = this.guestOrders.pendingCount;
 
   constructor() {
     this.api.get<DatabaseInfo>('database-info').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -78,6 +81,14 @@ export class MainLayoutComponent {
       }
     });
     this.setBreadcrumbs(this.router.url);
+    if (this.auth.hasPermission('sales.read')) {
+      this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (count) => {
+          if (count > 0) this.notifications.info(`${count} guest order${count === 1 ? '' : 's'} awaiting review.`);
+        },
+        error: () => this.notifications.error('Pending guest orders could not be loaded.'),
+      });
+    }
   }
 
   isExpanded(item: NavigationItem): boolean {
@@ -97,7 +108,13 @@ export class MainLayoutComponent {
 
   expandSidebar(): void { this.sidebarCollapsed.set(false); }
 
-  showNotifications(): void { this.notifications.info('You are all caught up.'); }
+  showNotifications(): void {
+    if (this.pendingGuestOrderCount() > 0 && this.auth.hasPermission('sales.read')) {
+      void this.router.navigateByUrl('/sales/guest-orders');
+      return;
+    }
+    this.notifications.info('You are all caught up.');
+  }
 
   async installApp(): Promise<void> {
     if (this.pwaInstall.isIos()) {

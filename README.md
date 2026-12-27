@@ -27,6 +27,7 @@ This identity exists only in `src/environments/environment.ts`. Production build
 Implemented pages and shared controls include:
 
 - Responsive authenticated shell, nested navigation, mobile drawer, breadcrumbs, profile menu, notifications, and footer.
+- Public `/shop` product catalog and guest order requests; sales staff can review pending requests from Sales → Guest order requests.
 - Secure API authentication path with HttpOnly-cookie refresh contract, guards, permission checks, interceptors, centralized errors, and loading indicator.
 - API-backed dashboard and product CRUD with product image upload.
 - Reusable flat-config dynamic forms and server/local dynamic tables.
@@ -41,5 +42,7 @@ Implemented pages and shared controls include:
 No mock products, stock, transactions, customers, chart values, reports, or administration records are included. Every business dataset and mutation is requested through feature services and the centralized API service. Until an ASP.NET Core API is available, those pages intentionally show loading, empty, or API error states; only navigation can be exercised using the demo sign-in.
 
 The frontend assumes an API base URL of `/api`, configurable in `src/environments/environment.ts`. Paginated resources return `{ items, totalCount, page, pageSize }`. Adjust service DTOs/endpoints to match the backend contract. The backend must enforce validation, permissions, transactional stock posting, refresh-token revocation, CSRF protection for cookie-authenticated mutations, and all security-sensitive business rules. Client permissions are only a user-experience layer.
+
+Guest order requests are stored separately from sales invoices until staff review them. For an existing PostgreSQL database, run `database/postgresql/006-add-guest-orders.sql` after the previous schema scripts; `database/postgresql/fresh-install.sql` already includes these tables.
 
 The configured organization display name is **Vennila Electricals and Rewing Works**. It appears alongside the Inventra ERP product branding and is editable from Administration → Company profile. The company profile is loaded/saved through `GET /api/company-profile` and `PUT /api/company-profile` once that backend endpoint is implemented.
