@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { EMPTY, of, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { ApiService } from '../../core/services/api.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { LoadingService } from '../../core/services/loading.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -22,6 +23,7 @@ describe('MainLayoutComponent', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: CompanyProfileService, useValue: {} },
+        { provide: ApiService, useValue: { get: () => of({ databaseName: 'inventra_test', providerName: 'Npgsql.EntityFrameworkCore.PostgreSQL' }) } },
         { provide: PwaInstallService, useValue: {} },
         { provide: LoadingService, useValue: {} },
         { provide: AuthService, useValue: { hasPermission: () => true } },
@@ -56,5 +58,11 @@ describe('MainLayoutComponent', () => {
     vi.advanceTimersByTime(60_000);
     expect(refreshCalls).toBe(2);
     expect(layout.pendingGuestOrderCount()).toBe(1);
+  });
+
+  it('shows the connected database name and provider in the footer label', () => {
+    const layout = TestBed.runInInjectionContext(() => new MainLayoutComponent());
+
+    expect(layout.databaseLabel()).toBe('inventra_test (PostgreSQL)');
   });
 });

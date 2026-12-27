@@ -43,7 +43,10 @@ export class DynamicTableComponent<T extends object> implements OnInit {
       const term = this.searchTerm().trim().toLocaleLowerCase();
       if (term) result = result.filter((row) => this.columns().some((column) => this.value(row, column.key).toLocaleLowerCase().includes(term)));
       const sort = this.sort();
-      if (sort) result.sort((left, right) => this.value(left, sort.key).localeCompare(this.value(right, sort.key), undefined, { numeric: true, sensitivity: 'base' }) * (sort.direction === 'asc' ? 1 : -1));
+      if (sort) {
+        const column = this.columns().find((item) => item.key === sort.key);
+        result.sort((left, right) => this.compareValues(this.value(left, sort.key), this.value(right, sort.key), column?.type) * (sort.direction === 'asc' ? 1 : -1));
+      }
       const start = this.pageIndex() * this.pageSize();
       result = result.slice(start, start + this.pageSize());
     }
@@ -68,6 +71,15 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   value = (row: T, key: string): string => {
     const value = (row as Record<string, unknown>)[key];
     return value === null || value === undefined ? '' : String(value);
+  };
+
+  private compareValues = (left: string, right: string, type?: DynamicTableColumn<T>['type']): number => {
+    if (type === 'number' || type === 'currency') {
+      const leftNumber = Number(left);
+      const rightNumber = Number(right);
+      if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber === rightNumber ? 0 : leftNumber < rightNumber ? -1 : 1;
+    }
+    return left.localeCompare(right, undefined, { sensitivity: 'base' });
   };
 
   formatted = (row: T, column: DynamicTableColumn<T>): string => {
