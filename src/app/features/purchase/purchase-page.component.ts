@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ValidatorFn, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -65,9 +66,15 @@ function isProductOption(value: unknown): value is ProductOption {
     && 'value' in value
     && (typeof value.value === 'number' || typeof value.value === 'string' || typeof value.value === 'boolean');
 }
+function parseManualQuantity(value: number | string): { quantity: number; unit: string } | null {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*([a-zA-Z][a-zA-Z0-9 ._-]{0,15})?\s*$/.exec(String(value));
+  if (!match) return null;
+  const quantity = Number(match[1]);
+  return Number.isFinite(quantity) ? { quantity, unit: match[2]?.trim() ?? '' } : null;
+}
 interface CommerceRecord extends Record<string, unknown> { id: number; }
-interface DraftLine { productId: number; productName: string; quantity: number; rate: number; discountPercentage: number; gstPercentage: number; }
-interface InvoiceLineDetail { productId?: number; productName: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
+interface DraftLine { productId: number | null; productName: string; quantity: number; quantityUnit: string; rate: number; discountPercentage: number; gstPercentage: number; }
+interface InvoiceLineDetail { productId?: number | null; productName: string; quantityUnit?: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
 interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
 interface CustomerPaymentInvoiceOption extends DynamicFormOption { totalAmount: number; balanceAmount: number; }
 
@@ -85,7 +92,7 @@ const SALES_LABELS: Record<string, string> = { 'sales-entry': 'Sales entry', 'po
 
 @Component({
   selector: 'app-commerce-page', standalone: true,
-  imports: [DynamicFormComponent, DynamicTableComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [DynamicFormComponent, DynamicTableComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './commerce-page.component.html', styleUrl: './commerce-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommercePageComponent {
@@ -116,19 +123,31 @@ export class CommercePageComponent {
     );
   });
   readonly displayProduct = (value: unknown): string =>
-    isProductOption(value) ? this.productDisplayLabel(value) : '';
+    isProductOption(value) ? (this.isSales() ? this.productDisplayLabel(value) : value.label) : '';
   readonly partyOptions = signal<readonly DynamicFormOption[]>([]);
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
   readonly draftProductId = signal<number | ''>('');
-  readonly draftQuantity = signal<number | ''>('');
+  readonly draftQuantity = signal<number | string>('');
   readonly draftRate = signal<number | ''>('');
   readonly draftDiscount = signal<number | ''>('');
   readonly draftGst = signal<number | ''>('');
   readonly canAddLine = computed(() => {
     const quantity = this.draftQuantity();
     const rate = this.draftRate();
-    return this.draftProductId() !== '' && typeof quantity === 'number' && quantity > 0 && (this.isReturn() || typeof rate === 'number');
+    const search = this.productSearch();
+    const hasAdHocName = this.isSales() && !this.isReturn() && !this.useCatalogProduct() && this.draftProductId() === ''
+      && typeof search === 'string' && search.trim().length > 0;
+    const productId = this.draftProductId();
+    const hasCatalogProduct = typeof productId === 'number'
+      && this.productOptions().some((item) => Number(item.value) === productId);
+    const manualQuantity = !this.useCatalogProduct() && this.isSales() && !this.isReturn()
+      ? parseManualQuantity(quantity)
+      : null;
+    const numericQuantity = manualQuantity?.quantity ?? (quantity === '' ? NaN : Number(quantity));
+    const hasValidQuantity = Number.isFinite(numericQuantity) && numericQuantity > 0;
+    return (hasCatalogProduct || hasAdHocName) && hasValidQuantity
+      && (this.isReturn() || typeof rate === 'number');
   });
   readonly barcodeQuery = signal('');
   readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + line.quantity * line.rate, 0));
@@ -150,6 +169,7 @@ export class CommercePageComponent {
   readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmountValue()));
   readonly latestInvoice = signal<InvoiceDetail | null>(null);
   readonly showPrintPrompt = signal(false);
+  readonly useCatalogProduct = signal(true);
   readonly today = new Date().toISOString().slice(0, 10);
   readonly customerName = signal('');
   readonly customerPhone = signal('');
@@ -163,6 +183,7 @@ export class CommercePageComponent {
     if (this.isPayment()) return ['history'];
     return this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : [];
   });
+  @ViewChild(DynamicFormComponent) private headerForm?: DynamicFormComponent;
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
 
   private readonly route = inject(ActivatedRoute);
@@ -266,19 +287,60 @@ export class CommercePageComponent {
     this.draftGst.set(typeof product?.gstPercentage === 'number' && Number.isFinite(product.gstPercentage) ? product.gstPercentage : '');
   };
 
+  catalogModeChanged = (enabled: boolean): void => {
+    this.useCatalogProduct.set(enabled);
+    this.productSearch.set('');
+    this.draftProductId.set('');
+    this.draftQuantity.set('');
+    this.draftRate.set('');
+    this.draftDiscount.set('');
+    this.draftGst.set('');
+  };
+
+  quantityChanged = (value: number | string | null): void => {
+    if (value === null || value === '') {
+      this.draftQuantity.set('');
+      return;
+    }
+    if (this.isSales() && !this.isReturn() && !this.useCatalogProduct()) {
+      this.draftQuantity.set(String(value));
+      return;
+    }
+    const quantity = typeof value === 'number' ? value : Number(value);
+    this.draftQuantity.set(Number.isFinite(quantity) ? quantity : '');
+  };
+
   addLine = (): void => {
-    const product = this.productOptions().find((item) => item.value === this.draftProductId());
-    const quantity = this.draftQuantity();
+    const productId = this.draftProductId();
+    const product = typeof productId === 'number'
+      ? this.productOptions().find((item) => Number(item.value) === productId)
+      : undefined;
+    const search = this.productSearch();
+    const customName = this.isSales() && !this.isReturn() && !this.useCatalogProduct() && typeof search === 'string' ? search.trim() : '';
+    const parsedQuantity = customName ? parseManualQuantity(this.draftQuantity()) : null;
+    const quantityInput = this.draftQuantity();
+    const quantity = customName
+      ? parsedQuantity?.quantity ?? NaN
+      : quantityInput === '' ? NaN : Number(quantityInput);
+    const quantityUnit = parsedQuantity?.unit ?? '';
     const rate = this.draftRate();
     const draftDiscount = this.draftDiscount();
     const draftGst = this.draftGst();
     const discount = draftDiscount === '' ? 0 : draftDiscount;
     const gst = draftGst === '' ? 0 : draftGst;
-    if (!product || quantity === '' || !Number.isFinite(quantity) || quantity <= 0 || (!this.isReturn() && (rate === '' || !Number.isFinite(rate) || rate < 0)) || discount < 0 || discount > 100 || gst < 0 || gst > 100) {
-      this.notify.error('Check product, quantity, rate, discount, and GST values. Percentages must be between 0 and 100.');
+    if ((!product && !customName) || (this.isReturn() && !product) || (!this.isSales() && !product)
+      || !Number.isFinite(quantity) || quantity <= 0
+      || (!this.isReturn() && (rate === '' || !Number.isFinite(rate) || rate < 0))
+      || discount < 0 || discount > 100 || gst < 0 || gst > 100) {
+      this.notify.error('Check the product or item name, quantity, rate, discount, and GST values. Percentages must be between 0 and 100.');
       return;
     }
-    this.lines.update((items) => [...items, { productId: Number(product.value), productName: this.productDisplayLabel(product), quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
+    this.lines.update((items) => [...items, {
+      productId: product ? Number(product.value) : null,
+      productName: product ? this.productDisplayLabel(product) : customName,
+      quantityUnit,
+      quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst,
+    }]);
     this.productSearch.set(''); this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
   };
 
@@ -300,8 +362,14 @@ export class CommercePageComponent {
 
   submit = (): void => {
     if (!this.canWrite() || this.saving()) return;
+    if (this.isInvoice() || this.isReturn() || this.isPayment()) {
+      const form = this.headerForm;
+      if (!form) { this.notify.error(`${this.isReturn() ? 'Return' : 'Invoice'} details are not ready.`); return; }
+      form.submit();
+      if (form.form.invalid) return;
+    }
     const header = this.header();
-    if (!header) { this.notify.error('Validate the invoice details before submitting.'); return; }
+    if (!header) { this.notify.error('Complete the document details before submitting.'); return; }
     const customerPhone = this.customerPhone().trim();
     if (this.isSales() && this.isInvoice() && customerPhone && !isTenDigitPhoneNumber(customerPhone)) {
       this.notify.error('Enter a 10-digit customer phone number.');
@@ -317,14 +385,24 @@ export class CommercePageComponent {
       this.notify.error('Enter a paid amount between zero and the invoice total.');
       return;
     }
+    const catalogLines = this.lines().filter((line): line is DraftLine & { productId: number } => line.productId !== null);
+    if (!this.isSales() && catalogLines.length !== this.lines().length) {
+      this.saving.set(false);
+      this.notify.error('Free-text items can only be added to sales invoices.');
+      return;
+    }
     const purchasePayload: PurchaseInvoiceRequest = {
       supplierId: Number(header['supplierId']), invoiceDate: String(header['invoiceDate']), supplierInvoiceNumber: String(header['supplierInvoiceNumber'] ?? ''),
-      lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, purchaseRate: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
+      lines: catalogLines.map((line) => ({ productId: line.productId, quantity: line.quantity, purchaseRate: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
       paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
     };
     const salesPayload: SalesInvoiceRequest = {
       customerId: header['customerId'] == null || header['customerId'] === '' ? null : Number(header['customerId']), invoiceDate: String(header['invoiceDate']),
-      lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, sellingPrice: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
+      lines: this.lines().map((line) => ({
+        productId: line.productId, productName: line.productId === null ? line.productName : undefined,
+        quantityUnit: line.productId === null ? line.quantityUnit : undefined,
+        quantity: line.quantity, sellingPrice: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage,
+      })),
       paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
       customerName: this.customerName().trim() || null,
       customerPhone: customerPhone || null,
@@ -417,6 +495,7 @@ export class CommercePageComponent {
     const items = (invoice.lines ?? []).map((line) => ({
       name: this.invoiceLineDisplayName(line),
       quantity: line.quantity,
+      quantityUnit: line.quantityUnit,
       unitPrice: line.rate ?? line.sellingPrice ?? 0,
       discountPercentage: line.discountPercentage ?? 0,
       gstPercentage: line.gstPercentage ?? 0,
@@ -472,6 +551,7 @@ export class CommercePageComponent {
       lines: this.lines().map((line) => ({
         productName: line.productName,
         quantity: line.quantity,
+        quantityUnit: line.quantityUnit,
         rate: line.rate,
         discountPercentage: line.discountPercentage,
         gstPercentage: line.gstPercentage,
@@ -562,6 +642,7 @@ export class CommercePageComponent {
     this.header.set(null);
     this.latestInvoice.set(null);
     this.showPrintPrompt.set(false);
+    this.useCatalogProduct.set(true);
     this.paidAmount.set('');
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
@@ -717,7 +798,13 @@ export class CommercePageComponent {
   };
 
   private postReturn = (header: Record<string, unknown>): void => {
-    const request = { lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, reason: String(header['reason']) })) };
+    const catalogLines = this.lines().filter((line): line is DraftLine & { productId: number } => line.productId !== null);
+    if (catalogLines.length !== this.lines().length) {
+      this.saving.set(false);
+      this.notify.error('Free-text items cannot be returned as stock products.');
+      return;
+    }
+    const request = { lines: catalogLines.map((line) => ({ productId: line.productId, quantity: line.quantity, reason: String(header['reason']) })) };
     const result = this.isSales()
       ? this.sales.returnItems({ salesId: Number(header['salesId']), ...request })
       : this.service.returnItems({ purchaseId: Number(header['purchaseId']), ...request });

@@ -5,6 +5,7 @@ import { formatUiDate } from '../utils/date-format';
 export interface ThermalReceiptItem {
   name: string;
   quantity: number;
+  quantityUnit?: string;
   unitPrice: number;
   discountPercentage: number;
   gstPercentage: number;
@@ -39,7 +40,7 @@ export class ThermalReceiptPrintService {
       const discount = base * item.discountPercentage / 100;
       const taxable = base - discount;
       const total = taxable * (1 + item.gstPercentage / 100);
-      return `<tr><td colspan="2" class="item-name">${this.escape(item.name)}</td></tr><tr><td>${this.quantity(item.quantity)} × ${this.money(item.unitPrice)}</td><td class="right">${this.money(total)}</td></tr>`;
+      return `<tr><td colspan="2" class="item-name">${this.escape(item.name)}</td></tr><tr><td>${this.quantity(item.quantity)}${item.quantityUnit ? ` ${this.escape(item.quantityUnit)}` : ''} × ${this.money(item.unitPrice)}</td><td class="right">${this.money(total)}</td></tr>`;
     }).join('');
 
     const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${this.escape(receipt.invoiceNumber)}</title><style>

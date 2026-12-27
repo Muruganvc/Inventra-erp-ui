@@ -3,7 +3,9 @@ import { PageResponse } from '../../core/models/api.models';
 export type PaymentMethod = 'Cash' | 'UPI' | 'Card' | 'Bank Transfer' | 'Credit';
 
 export interface SalesLineRequest {
-  productId: number;
+  productId: number | null;
+  productName?: string;
+  quantityUnit?: string;
   quantity: number;
   sellingPrice: number;
   discountPercentage: number;

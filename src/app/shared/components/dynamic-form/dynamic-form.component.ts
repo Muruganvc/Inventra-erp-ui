@@ -27,6 +27,8 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   readonly mode = input<'add' | 'edit'>('add');
   readonly readonlyMode = input(false);
   readonly submitLabel = input<string>();
+  readonly showCancelButton = input(true);
+  readonly showSubmitButton = input(true);
   readonly submitted = output<Record<string, unknown>>();
   readonly valueChanged = output<Record<string, unknown>>();
   readonly cancelled = output<void>();
