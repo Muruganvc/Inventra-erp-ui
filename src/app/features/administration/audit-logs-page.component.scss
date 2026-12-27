@@ -15,8 +15,7 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .changes-table th { background: var(--surface-subtle); color: var(--text-secondary); font-size: .7rem; text-transform: uppercase; }
 .changes-table td:first-child { color: var(--text-primary); font-weight: 650; }
 .changes-table pre { max-width: 30rem; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; font: inherit; }
-.empty-changes, .correlation { color: var(--text-secondary); font-size: .78rem; }
-.correlation { margin: .85rem 0 0; overflow-wrap: anywhere; }
+.empty-changes { color: var(--text-secondary); font-size: .78rem; }
 @media (max-width: 600px) {
   .page-header { align-items: flex-start; flex-direction: column; }
   .data-panel, .audit-detail { padding: .8rem; }

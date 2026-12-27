@@ -15,7 +15,7 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .password-settings-panel { max-width: none; }
 .security-icon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; margin-bottom: 1rem; border-radius: .8rem; background: #e4f5ed; color: var(--brand); }
 .security-icon mat-icon { font-size: 1.5rem; width: 1.5rem; height: 1.5rem; }
-.profile-panel { max-width: 48rem; }
+.profile-panel { max-width: none; }
 .profile-settings-panel { max-width: none; }
 .profile-panel > .panel-heading { align-items: center; }
 .profile-summary, .company-summary { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; }

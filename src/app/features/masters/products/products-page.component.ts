@@ -93,7 +93,7 @@ export class ProductsPageComponent {
     this.error.set(null);
     this.productService.list(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.products.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set('Product records could not be loaded. Verify the API connection and retry.'); this.loading.set(false); },
+      error: () => { this.error.set('Product records could not be loaded. Try again later.'); this.loading.set(false); },
     });
   }
 

@@ -76,7 +76,7 @@ export class DashboardComponent {
     this.error.set(null);
     this.dashboard.getSummary().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (summary) => { this.summary.set(summary); this.loading.set(false); },
-      error: () => { this.error.set('Dashboard data could not be retrieved from the API. Check the backend connection and try again.'); this.loading.set(false); },
+      error: () => { this.error.set('Dashboard data could not be loaded. Try again later.'); this.loading.set(false); },
     });
   }
 

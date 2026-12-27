@@ -74,7 +74,7 @@ export class MasterDataPageComponent {
     this.error.set(null);
     this.masterData.list(definition.endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page: PageResponse<MasterRecord>) => { this.records.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set(`${definition.title} could not be loaded. Check the API connection and retry.`); this.loading.set(false); },
+      error: () => { this.error.set(`${definition.title} could not be loaded. Try again later.`); this.loading.set(false); },
     });
   }
 
@@ -93,7 +93,7 @@ export class MasterDataPageComponent {
     if (!definition) return;
     if (event.action === 'delete') {
       if (!this.auth.hasPermission(`${definition.permission}.delete`)) return;
-      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `Delete “${String(event.row['name'] ?? event.row['code'] ?? event.row['id'])}”? Any server-side usage constraints will be enforced by the API.`, confirmLabel: 'Delete', destructive: true })
+      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `Delete “${String(event.row['name'] ?? event.row['code'] ?? event.row['id'])}”? This item may be in use by other records.`, confirmLabel: 'Delete', destructive: true })
         .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
           if (!confirmed) return;
           this.masterData.delete(definition.endpoint, event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

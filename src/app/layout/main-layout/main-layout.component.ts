@@ -10,7 +10,6 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { LoadingIndicatorComponent } from '../../shared/components/loading-indicator/loading-indicator.component';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
-import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { LoadingService } from '../../core/services/loading.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -18,11 +17,6 @@ import { CompanyProfileService } from '../../core/services/company-profile.servi
 import { PwaInstallService } from '../../core/services/pwa-install.service';
 import { GuestOrderService } from '../../features/commerce/guest-order.service';
 import { NavigationItem, NAVIGATION } from './navigation.model';
-
-interface DatabaseInfo {
-  databaseName: string;
-  providerName: string | null;
-}
 
 @Component({
   selector: 'app-main-layout',
@@ -42,21 +36,12 @@ export class MainLayoutComponent {
   readonly mobileOpen = signal(false);
   readonly sidebarCollapsed = signal(false);
   readonly breadcrumbs = signal<string[]>(['Dashboard']);
-  readonly databaseInfo = signal<DatabaseInfo | null>(null);
-  readonly databaseInfoUnavailable = signal(false);
-  readonly databaseLabel = computed(() => {
-    const info = this.databaseInfo();
-    if (!info) return this.databaseInfoUnavailable() ? 'unavailable' : 'checking…';
-    const provider = info.providerName?.split('.').pop() || info.providerName;
-    return provider ? `${info.databaseName} (${provider})` : info.databaseName;
-  });
   readonly year = new Date().getFullYear();
   readonly companyProfile = inject(CompanyProfileService);
   readonly pwaInstall = inject(PwaInstallService);
   readonly loading = inject(LoadingService);
 
   readonly auth = inject(AuthService);
-  private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly breakpoints = inject(BreakpointObserver);
   private readonly notifications = inject(NotificationService);
@@ -65,10 +50,6 @@ export class MainLayoutComponent {
   readonly pendingGuestOrderCount = this.guestOrders.pendingCount;
 
   constructor() {
-    this.api.get<DatabaseInfo>('database-info').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (info) => this.databaseInfo.set(info),
-      error: () => this.databaseInfoUnavailable.set(true),
-    });
     this.breakpoints.observe('(max-width: 900px)').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ matches }) => {
       this.isMobile.set(matches);
       if (matches) this.sidebarCollapsed.set(false);

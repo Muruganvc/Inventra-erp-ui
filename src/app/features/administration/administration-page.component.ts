@@ -119,7 +119,7 @@ export class AdministrationPageComponent {
     this.query = query; this.loading.set(true); this.error.set(null);
     this.service.list(definition.resource, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page: PageResponse<AdminRecord>) => { this.records.set(page.items); this.total.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set(`${definition.title} could not be loaded. The API must authorize this resource.`); this.loading.set(false); },
+      error: () => { this.error.set(`${definition.title} could not be loaded. Try again or contact support.`); this.loading.set(false); },
     });
   }
 
@@ -152,7 +152,7 @@ export class AdministrationPageComponent {
       error: (error: unknown) => this.notify.error(
         error instanceof HttpErrorResponse && error.status === 403
           ? 'Only a Super Admin can download a database backup.'
-          : 'Database backup failed. Check the API connection and server logs.',
+          : 'Database backup failed. Try again later or contact support.',
       ),
     });
   }
@@ -165,7 +165,7 @@ export class AdministrationPageComponent {
         return;
       }
       if (!this.auth.hasPermission(`${definition.permission}.delete`)) return;
-      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `Delete “${String(event.row['name'] ?? event.row['userName'] ?? event.row['key'] ?? event.row['id'])}”? This can affect API access and is audited.`, confirmLabel: 'Delete', destructive: true }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
+      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `Delete “${String(event.row['name'] ?? event.row['userName'] ?? event.row['key'] ?? event.row['id'])}”? This may affect assigned users or related settings.`, confirmLabel: 'Delete', destructive: true }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
         if (!confirmed) return;
         this.service.delete(definition.resource, event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success(`${definition.singular} deleted.`); this.load(); }, error: () => this.notify.error(`${definition.singular} cannot be deleted or is still in use.`) });
       }); return;
@@ -201,7 +201,7 @@ export class AdministrationPageComponent {
     this.companyProfile.set(this.companyService.profile());
     this.service.companyProfile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (profile) => { this.companyProfile.set(profile); this.companyService.setProfile(profile); },
-      error: () => this.notify.info('Showing the configured company name. Save business details after the company profile API is available.'),
+      error: () => this.notify.info('Showing the configured company name. Company details could not be loaded.'),
     });
   }
 
@@ -219,7 +219,7 @@ export class AdministrationPageComponent {
     };
     this.service.updateCompanyProfile(profile).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (saved) => { this.companyProfile.set(saved); this.companyService.setProfile(saved); this.companyFormOpen.set(false); this.notify.success('Company profile updated.'); },
-      error: () => this.notify.error('Company profile could not be saved. Verify that the company-profile API is available.'),
+      error: () => this.notify.error('Company profile could not be saved. Try again or contact support.'),
     });
   }
   private setupFields(definition: AdminDefinition): void {
@@ -234,6 +234,6 @@ export class AdministrationPageComponent {
   }
   private changePassword(value: Record<string, unknown>): void {
     if (value['newPassword'] !== value['confirmPassword']) { this.notify.error('New password and confirmation must match.'); return; }
-    this.service.changePassword({ currentPassword: String(value['currentPassword']), newPassword: String(value['newPassword']) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success('Password changed. Sign in again if the API requires a new session.'); this.formOpen.set(false); }, error: () => this.notify.error('Password change failed. Confirm your current password and follow the password policy.') });
+    this.service.changePassword({ currentPassword: String(value['currentPassword']), newPassword: String(value['newPassword']) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success('Password changed.'); this.formOpen.set(false); }, error: () => this.notify.error('Password change failed. Confirm your current password and follow the password policy.') });
   }
 }

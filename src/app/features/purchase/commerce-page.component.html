@@ -1,8 +1,8 @@
-<header class="page-header"><div><p class="eyebrow">{{ isSales() ? (feature() === 'pos-billing' ? 'POINT OF SALE' : 'SALES & BILLING') : 'PURCHASES & SUPPLIERS' }}</p><h1>{{ title() }}</h1><p class="page-subtitle">{{ isInvoice() ? 'Create an invoice with live product pricing, GST, payment, and server-committed stock updates.' : isReturn() ? 'Record a return against the source invoice; the API validates the quantity and stock ledger.' : isPayment() ? 'Record a supplier or customer payment against an open invoice.' : 'Search and review posted invoices.' }}</p></div>
+<header class="page-header"><div><p class="eyebrow">{{ isSales() ? (feature() === 'pos-billing' ? 'POINT OF SALE' : 'SALES & BILLING') : 'PURCHASES & SUPPLIERS' }}</p><h1>{{ title() }}</h1><p class="page-subtitle">{{ isInvoice() ? 'Create an invoice with product pricing, GST, payment, and stock updates.' : isReturn() ? 'Select the original invoice and enter the quantities being returned.' : isPayment() ? 'Record a supplier or customer payment against an open invoice.' : 'Search and review posted invoices.' }}</p></div>
   @if (!isInvoice() && !isReturn() && !isPayment()) { <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button> }
 </header>
 
-@if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }}{{ invoice.invoiceNumber ? ' ' + invoice.invoiceNumber : '' }} created</strong><span>The API posted the inventory movement and calculated the final balance.</span></div>
+@if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }}{{ invoice.invoiceNumber ? ' ' + invoice.invoiceNumber : '' }} created</strong><span>Stock levels and balances have been updated.</span></div>
   @if (isSales() && showPrintPrompt()) {
     <div class="print-prompt" role="group" aria-label="Print sales receipt">
       <span>Would you like to print the receipt now?</span>
@@ -34,7 +34,7 @@
 
   @if (isInvoice() || isReturn()) {
     <section class="document-panel lines-panel">
-      <div class="panel-heading"><div><span class="step-indicator">02</span><div><h2>{{ isReturn() ? 'Return lines' : 'Products and amounts' }}</h2><p>All line values are recalculated and validated by the API at commit.</p></div></div></div>
+      <div class="panel-heading"><div><span class="step-indicator">02</span><div><h2>{{ isReturn() ? 'Return lines' : 'Products and amounts' }}</h2><p>Review quantities and amounts before posting.</p></div></div></div>
       <div class="line-entry" [class.return-entry]="isReturn()">
         @if (feature() === 'pos-billing') { <div class="barcode-entry"><mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Scan / enter barcode</mat-label><input matInput [ngModel]="barcodeQuery()" (ngModelChange)="barcodeQuery.set($event)" (keyup.enter)="searchBarcode()" /></mat-form-field><button mat-stroked-button type="button" (click)="searchBarcode()"><mat-icon>qr_code_scanner</mat-icon> Find</button></div> }
         @if (isSales()) {
@@ -74,7 +74,7 @@
       </div>
     </section>
   }
-  <div class="submit-row"><span class="permission-note">{{ canWrite() ? 'Only a successful API response commits the document and its stock movements.' : 'Your account is not authorized to submit this document.' }}</span><button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="!canWrite() || saving() || !header() || ((isInvoice() || isReturn()) && !lines().length)"><mat-icon>{{ saving() ? 'hourglass_top' : 'task_alt' }}</mat-icon>{{ saving() ? 'Submitting…' : isInvoice() ? 'Post invoice' : isReturn() ? 'Post return' : 'Record payment' }}</button></div>
+  <div class="submit-row"><span class="permission-note">{{ canWrite() ? 'Review the details before posting.' : 'Your account is not authorized to submit this document.' }}</span><button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="!canWrite() || saving() || !header() || ((isInvoice() || isReturn()) && !lines().length)"><mat-icon>{{ saving() ? 'hourglass_top' : 'task_alt' }}</mat-icon>{{ saving() ? 'Submitting…' : isInvoice() ? 'Post invoice' : isReturn() ? 'Post return' : 'Record payment' }}</button></div>
   @if (!isInvoice()) { <section class="history-panel"><div class="panel-heading"><div><h2>{{ title() }} history</h2><p>{{ totalCount() }} posted records</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="[]" [exportFileName]="'inventra-' + feature() + '-history'" (queryChange)="load($event)" /></section> }
 } @else {
   <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>{{ totalCount() }} documents · {{ isSales() ? 'View prints the purchased-items receipt on the configured thermal paper width.' : 'View opens a printable invoice PDF.' }}</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" (rowAction)="handleRowAction($event)" /></section>

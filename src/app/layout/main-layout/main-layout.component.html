@@ -29,6 +29,11 @@
       }
     </nav>
     <div class="sidebar-spacer"></div>
+    <div class="sidebar-profile">
+      <button mat-button type="button" class="profile-button sidebar-mobile-profile" [matMenuTriggerFor]="profileMenu" aria-label="Open profile menu">
+        <span class="profile-content"><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span><span class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user' }}</span><mat-icon>expand_more</mat-icon></span>
+      </button>
+    </div>
     <div class="sidebar-version" [attr.title]="sidebarCollapsed() && !isMobile() ? 'Connected to workspace' : null"><span class="online-dot"></span><span>Connected to workspace</span></div>
   </mat-sidenav>
 
@@ -52,7 +57,7 @@
     </mat-toolbar>
 
     <main class="page-content"><router-outlet /></main>
-    <footer class="app-footer"><span>© {{ year }} {{ companyProfile.companyName() }} · Inventra ERP</span><span class="database-label">Database: <span class="database-name">{{ databaseLabel() }}</span></span><span>Version 1.0.0</span></footer>
+    <footer class="app-footer"><span>© {{ year }} {{ companyProfile.companyName() }} · Inventra ERP</span><span>Version 1.0.0</span></footer>
   </mat-sidenav-content>
 </mat-sidenav-container>
 <app-loading-indicator />

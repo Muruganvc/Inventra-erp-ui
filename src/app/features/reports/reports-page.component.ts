@@ -90,7 +90,7 @@ export class ReportsPageComponent {
     this.loading.set(true); this.error.set(null);
     this.reports.run<ReportRow>(this.definition().endpoint, { from: this.formatDate(from), to: this.formatDate(to) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result: ReportResult<ReportRow>) => { this.rows.set(result.rows); this.totals.set(result.totals ?? {}); this.generatedAt.set(result.generatedAt); this.loading.set(false); this.hasRun.set(true); },
-      error: () => { this.rows.set([]); this.error.set('This report could not be loaded. Verify the report API and selected date range.'); this.loading.set(false); this.hasRun.set(true); },
+      error: () => { this.rows.set([]); this.error.set('This report could not be loaded. Check the selected date range and try again.'); this.loading.set(false); this.hasRun.set(true); },
     });
   }
 

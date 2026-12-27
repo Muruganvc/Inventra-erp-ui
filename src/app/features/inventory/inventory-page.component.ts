@@ -65,13 +65,13 @@ export class InventoryPageComponent {
     if (this.feature() === 'stock-movement') {
       this.inventory.movements(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (page) => { this.records.set(page.items.map((item) => ({ ...item, id: item.id }))); this.totalCount.set(page.totalCount); this.loading.set(false); },
-        error: () => { this.error.set('Inventory data could not be loaded. Check the API connection and retry.'); this.loading.set(false); },
+        error: () => { this.error.set('Inventory data could not be loaded. Try again later.'); this.loading.set(false); },
       });
     } else {
       const alert = this.feature() === 'low-stock' ? 'low' : this.feature() === 'maximum-stock' ? 'maximum' : this.feature() === 'out-of-stock' ? 'out-of-stock' : undefined;
       this.inventory.currentStock(query, alert).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: (page) => { this.records.set(page.items.map((item) => ({ ...item, id: item.productId }))); this.totalCount.set(page.totalCount); this.loading.set(false); },
-        error: () => { this.error.set('Inventory data could not be loaded. Check the API connection and retry.'); this.loading.set(false); },
+        error: () => { this.error.set('Inventory data could not be loaded. Try again later.'); this.loading.set(false); },
       });
     }
   }

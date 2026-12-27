@@ -172,7 +172,7 @@ export class CommercePageComponent {
     this.error.set(null);
     this.queries.list<CommerceRecord>(endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.rows.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set(`${this.title()} could not be loaded from the API.`); this.loading.set(false); },
+      error: () => { this.error.set(`${this.title()} could not be loaded. Try again later.`); this.loading.set(false); },
     });
   }
 
@@ -318,7 +318,7 @@ export class CommercePageComponent {
       return;
     }
     if (invoice.lines?.length) { this.print(invoice); return; }
-    if (!invoice.id) { this.notify.error('The invoice was created, but the API did not return an invoice ID for printing.'); return; }
+    if (!invoice.id) { this.notify.error('The invoice was created but cannot be printed right now.'); return; }
     this.printInvoice({ id: invoice.id });
   }
 
@@ -426,7 +426,7 @@ export class CommercePageComponent {
     } : response as InvoiceDetail;
     this.latestInvoice.set(createdInvoice);
     this.showPrintPrompt.set(this.isSales());
-    this.notify.success(`${this.partyName()} invoice created. Stock is updated by the API.`);
+    this.notify.success(`${this.partyName()} invoice created. Stock levels have been updated.`);
     this.saving.set(false);
     this.header.set(null);
     this.lines.set([]);
@@ -443,7 +443,7 @@ export class CommercePageComponent {
     const detail = this.apiErrorMessage(error);
     this.notify.error(detail
       ? `${this.partyName()} transaction failed: ${detail} Stock was not changed.`
-      : `${this.partyName()} transaction failed. The API rejected it; stock was not changed.`);
+      : `${this.partyName()} transaction failed. No changes were made.`);
   }
 
   private apiErrorMessage(error: unknown): string | null {
@@ -629,7 +629,7 @@ export class CommercePageComponent {
       ? this.sales.returnItems({ salesId: Number(header['salesId']), ...request })
       : this.service.returnItems({ purchaseId: Number(header['purchaseId']), ...request });
     result.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.notify.success(`${this.isSales() ? 'Sales' : 'Purchase'} return recorded; stock updated by the API.`); this.saving.set(false); this.header.set(null); this.lines.set([]); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.isSales() ? 'Sales' : 'Purchase'} return could not be recorded.`); },
+      next: () => { this.notify.success(`${this.isSales() ? 'Sales' : 'Purchase'} return recorded; stock updated.`); this.saving.set(false); this.header.set(null); this.lines.set([]); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.isSales() ? 'Sales' : 'Purchase'} return could not be recorded.`); },
     });
   }
 
