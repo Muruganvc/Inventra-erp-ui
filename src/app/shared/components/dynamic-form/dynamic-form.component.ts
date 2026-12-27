@@ -28,6 +28,7 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   readonly readonlyMode = input(false);
   readonly submitLabel = input<string>();
   readonly submitted = output<Record<string, unknown>>();
+  readonly valueChanged = output<Record<string, unknown>>();
   readonly cancelled = output<void>();
 
   readonly form = new FormRecord<FormControl<unknown>>({});
@@ -53,11 +54,13 @@ export class DynamicFormComponent implements OnChanges, OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly optionDisplayCache = new WeakMap<readonly DynamicFormOption[], (value: unknown) => string>();
+  private previousValues: Record<string, unknown> = {};
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['fields'] || changes['readonlyMode']) {
       this.syncFormControls();
       this.syncConditionalFields();
+      this.previousValues = this.form.getRawValue();
     }
   }
 
@@ -65,10 +68,19 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     this.syncFormControls();
     this.syncConditionalFields();
     this.values.set(this.form.getRawValue());
+    this.previousValues = this.form.getRawValue();
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.values.set(this.form.getRawValue());
+      const currentValues = this.form.getRawValue();
+      for (const field of this.fields()) {
+        if (field.clearOnChange?.length && !Object.is(this.previousValues[field.name], currentValues[field.name])) {
+          for (const name of field.clearOnChange) this.form.controls[name]?.reset(null, { emitEvent: false });
+        }
+      }
       this.syncConditionalFields();
-      this.values.set(this.form.getRawValue());
+      const updatedValues = this.form.getRawValue();
+      this.values.set(updatedValues);
+      this.previousValues = updatedValues;
+      this.valueChanged.emit(updatedValues);
     });
   }
 

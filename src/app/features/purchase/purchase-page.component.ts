@@ -10,6 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BehaviorSubject, catchError, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { PurchaseService } from './purchase.service';
@@ -66,6 +67,7 @@ interface CommerceRecord extends Record<string, unknown> { id: number; }
 interface DraftLine { productId: number; productName: string; quantity: number; rate: number; discountPercentage: number; gstPercentage: number; }
 interface InvoiceLineDetail { productId?: number; productName: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
 interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
+interface CustomerPaymentInvoiceOption extends DynamicFormOption { totalAmount: number; balanceAmount: number; }
 
 const LABELS: Record<string, string> = {
   'purchase-entry': 'Purchase entry', 'purchase-invoices': 'Purchase invoices', 'purchase-returns': 'Purchase returns', 'supplier-payments': 'Supplier payments',
@@ -131,6 +133,11 @@ export class CommercePageComponent {
     return amount === '' ? 0 : amount;
   });
   readonly paymentMethod = signal<PaymentMethod>('Cash');
+  readonly paymentInvoiceOptions = signal<readonly CustomerPaymentInvoiceOption[]>([]);
+  readonly selectedPaymentInvoiceId = signal<number | null>(null);
+  readonly selectedPaymentInvoice = computed(() =>
+    this.paymentInvoiceOptions().find((invoice) => invoice.value === this.selectedPaymentInvoiceId()) ?? null,
+  );
   readonly paymentMethods: readonly PaymentMethod[] = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'];
   readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmountValue()));
   readonly latestInvoice = signal<InvoiceDetail | null>(null);
@@ -157,6 +164,24 @@ export class CommercePageComponent {
   private readonly companyProfile = inject(CompanyProfileService);
   private readonly receiptPrinter = inject(ThermalReceiptPrintService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly paymentCustomerId = new BehaviorSubject<number | null>(null);
+  readonly paymentInvoiceOptions$ = this.paymentCustomerId.pipe(
+    distinctUntilChanged(),
+    switchMap((customerId) => {
+      if (customerId === null) {
+        this.paymentInvoiceOptions.set([]);
+        return of([] as readonly CustomerPaymentInvoiceOption[]);
+      }
+      return this.queries.options<CustomerPaymentInvoiceOption>('lookups/customer-payment-invoices', { customerId }).pipe(
+        tap((options) => this.paymentInvoiceOptions.set(options)),
+        catchError(() => {
+          this.paymentInvoiceOptions.set([]);
+          this.notify.error('Invoices for the selected customer could not be loaded.');
+          return of([] as readonly CustomerPaymentInvoiceOption[]);
+        }),
+      );
+    }),
+  );
 
   constructor() {
     this.isSales.set(this.route.snapshot.data['commerce'] === 'sales');
@@ -182,6 +207,21 @@ export class CommercePageComponent {
   };
 
   headerReady = (value: Record<string, unknown>): void => { this.header.set(value); };
+  formValueChanged = (values: Record<string, unknown>): void => {
+    if (!this.isSales() || this.feature() !== 'customer-payments') return;
+    const value = values['customerId'];
+    const customerId = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+    const selectedCustomerId = Number.isSafeInteger(customerId) && customerId > 0 ? customerId : null;
+    if (selectedCustomerId !== this.paymentCustomerId.value) {
+      this.paymentInvoiceOptions.set([]);
+      this.selectedPaymentInvoiceId.set(null);
+    }
+    const invoiceValue = values['salesId'];
+    const invoiceId = typeof invoiceValue === 'number' ? invoiceValue : typeof invoiceValue === 'string' ? Number(invoiceValue) : NaN;
+    this.selectedPaymentInvoiceId.set(Number.isSafeInteger(invoiceId) && invoiceId > 0 ? invoiceId : null);
+    this.paymentCustomerId.next(selectedCustomerId);
+    this.setPaymentInvoiceDisabled(selectedCustomerId === null);
+  };
   productSearchChanged = (value: string | ProductOption): void => {
     if (typeof value !== 'string') {
       this.productSearch.set(value);
@@ -474,6 +514,9 @@ export class CommercePageComponent {
 
   money = (value: number): string => { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value); };
   private reset = (): void => {
+    this.paymentCustomerId.next(null);
+    this.paymentInvoiceOptions.set([]);
+    this.selectedPaymentInvoiceId.set(null);
     this.rows.set([]);
     this.totalCount.set(0);
     this.lines.set([]);
@@ -489,6 +532,12 @@ export class CommercePageComponent {
     this.paidAmount.set('');
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
+  };
+
+  private setPaymentInvoiceDisabled = (disabled: boolean): void => {
+    this.fields.update((fields) => fields.map((field) =>
+      field.name === 'salesId' && field.disabled !== disabled ? { ...field, disabled } : field,
+    ));
   };
 
   private configure = (): void => {
@@ -516,9 +565,10 @@ export class CommercePageComponent {
       return;
     }
     if (this.isPayment()) {
+      const customerPayment = this.isSales();
       this.fields.set([
-        { name: this.isSales() ? 'customerId' : 'supplierId', label: this.partyName(), type: 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${this.isSales() ? 'customers' : 'suppliers'}`) },
-        { name: this.isSales() ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${this.isSales() ? 'sales' : 'purchase'}-invoices`) },
+        { name: customerPayment ? 'customerId' : 'supplierId', label: this.partyName(), type: 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${customerPayment ? 'customer-payment-customers' : 'suppliers'}`), ...(customerPayment ? { clearOnChange: ['salesId'] } : {}) },
+        { name: customerPayment ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, disabled: customerPayment, row: 1, columns: 2, columnSpan: 1, options$: customerPayment ? this.paymentInvoiceOptions$ : this.queries.options('lookups/purchase-invoices') },
         { name: 'amount', label: 'Payment amount', type: 'number', required: true, row: 2, columns: 3, columnSpan: 1, validators: [Validators.min(0.01)] },
         { name: 'paidAt', label: 'Payment date', type: 'date', required: true, row: 2, columns: 3, columnSpan: 1, defaultValue: new Date().toISOString().slice(0, 10) },
         { name: 'method', label: 'Payment method', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options: this.paymentOptions(this.isSales()) },

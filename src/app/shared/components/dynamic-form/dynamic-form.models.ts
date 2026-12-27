@@ -24,6 +24,7 @@ export interface DynamicFormField {
   accept?: string;
   rows?: number;
   defaultValue?: unknown;
+  clearOnChange?: readonly string[];
   row: number;
   columns: number;
   columnSpan: number;

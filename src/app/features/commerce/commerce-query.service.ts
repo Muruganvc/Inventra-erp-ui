@@ -20,8 +20,11 @@ export class CommerceQueryService {
     });
   };
 
-  options = <T extends DynamicFormOption = DynamicFormOption>(resource: string): Observable<readonly T[]> => {
-    return this.api.get<readonly T[]>(resource);
+  options = <T extends DynamicFormOption = DynamicFormOption>(
+    resource: string,
+    params?: Record<string, string | number | boolean | null | undefined>,
+  ): Observable<readonly T[]> => {
+    return this.api.get<readonly T[]>(resource, params);
   };
 
   invoice = <T>(resource: string, id: number): Observable<T> => {

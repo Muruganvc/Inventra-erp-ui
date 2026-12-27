@@ -37,6 +37,9 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .totals strong { color: var(--text-primary); }
 .totals .grand-total { padding-top: .55rem; border-top: 1px dashed var(--border); color: var(--text-primary); font-size: .95rem; font-weight: 700; }
 .payment-details { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: .75rem; }
+.invoice-payment-summary { display: none; align-items: center; flex-wrap: wrap; gap: .75rem; margin-right: auto; }
+.invoice-payment-summary-visible { display: flex; }
+.invoice-payment-summary .payment-total { min-width: 10.5rem; }
 .payment-details mat-form-field { width: 100%; }
 .payment-total { display: grid; align-content: center; gap: .35rem; min-height: 3.5rem; box-sizing: border-box; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: .6rem; background: var(--surface-subtle); }
 .payment-total span { color: var(--text-secondary); font-size: .72rem; }
@@ -55,4 +58,5 @@ h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem)
 .permission-note { max-width: 40rem; color: var(--text-secondary); font-size: .76rem; }
 @media (max-width: 1000px) { .line-entry { grid-template-columns: repeat(3, minmax(0, 1fr)); } .line-entry .product-select { grid-column: span 2; } .line-entry button { height: 2.5rem; } }
 @media (max-width: 900px) { .payment-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } .customer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .invoice-payment-summary { flex: 1 0 100%; margin-right: 0; } }
 @media (max-width: 600px) { .page-header { align-items: flex-start; flex-direction: column; } .document-panel { padding: .8rem; } .line-entry, .line-entry.return-entry { grid-template-columns: repeat(2, minmax(0, 1fr)); } .line-entry .product-select { grid-column: 1 / -1; } .line-entry button { grid-column: 1 / -1; } .payment-details, .customer-fields { grid-template-columns: minmax(0, 1fr); } .submit-row { align-items: stretch; flex-direction: column; } .success-banner { align-items: flex-start; flex-wrap: wrap; } .success-banner button { margin-left: 2rem; } .success-banner .print-prompt { flex-wrap: wrap; } .success-banner .print-prompt button { margin-left: 0; } }

@@ -17,7 +17,16 @@
 @if (isInvoice() || isReturn() || isPayment()) {
   <section class="document-panel">
     <div class="panel-heading"><div><span class="step-indicator">01</span><div><h2>{{ isInvoice() ? 'Invoice details' : isReturn() ? 'Return details' : 'Payment details' }}</h2><p>Fill and validate the document header before posting.</p></div></div></div>
-    <app-dynamic-form [fields]="fields()" [initialValue]="{ invoiceDate: today, paidAt: today }" [submitLabel]="header() ? 'Update details' : 'Validate details'" (submitted)="headerReady($event)" />
+    <app-dynamic-form [fields]="fields()" [initialValue]="{ invoiceDate: today, paidAt: today }" [submitLabel]="header() ? 'Update details' : 'Validate details'" (submitted)="headerReady($event)" (valueChanged)="formValueChanged($event)">
+      <div payment-summary class="invoice-payment-summary" [class.invoice-payment-summary-visible]="isSales() && isPayment() && selectedPaymentInvoice()" aria-live="polite">
+        @if (isSales() && isPayment()) {
+          @if (selectedPaymentInvoice(); as invoice) {
+            <div class="payment-total"><span>Bill amount</span><strong>{{ money(invoice.totalAmount) }}</strong></div>
+            <div class="payment-total balance-total"><span>Pending amount</span><strong>{{ money(invoice.balanceAmount) }}</strong></div>
+          }
+        }
+      </div>
+    </app-dynamic-form>
     @if (isInvoice() && isSales()) {
       <div class="customer-entry">
         <h3>Customer details <span>(optional)</span></h3>
