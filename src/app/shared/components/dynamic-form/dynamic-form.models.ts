@@ -21,6 +21,7 @@ export interface DynamicFormField {
   options?: readonly DynamicFormOption[];
   options$?: Observable<readonly DynamicFormOption[]>;
   multiple?: boolean;
+  searchable?: boolean;
   accept?: string;
   rows?: number;
   defaultValue?: unknown;

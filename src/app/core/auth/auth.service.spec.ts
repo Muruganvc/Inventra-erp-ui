@@ -60,5 +60,6 @@ describe('AuthService role checks', () => {
 
     expect(auth.hasRole('super admin')).toBe(true);
     expect(auth.hasRole('Admin')).toBe(false);
+    expect(auth.hasPermission('customer-payments.create')).toBe(true);
   });
 });

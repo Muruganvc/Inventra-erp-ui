@@ -75,6 +75,27 @@ describe('DynamicFormComponent', () => {
     fixture.destroy();
   });
 
+  it('filters searchable autocomplete options by label', () => {
+    const fixture = TestBed.createComponent(DynamicFormComponent);
+    const field: DynamicFormField = {
+      name: 'customerId',
+      label: 'Customer',
+      type: 'autocomplete',
+      searchable: true,
+      row: 1,
+      columns: 1,
+      columnSpan: 1,
+    };
+    const options: readonly DynamicFormOption[] = [
+      { label: 'Murugan', value: 1 },
+      { label: 'Murugan Chidambaram', value: 2 },
+      { label: 'Other Customer', value: 3 },
+    ];
+
+    expect(fixture.componentInstance.filterOptions(field, options, 'chid')).toEqual([options[1]]);
+    fixture.destroy();
+  });
+
   it('starts numeric controls empty when no default is specified', () => {
     const fixture = TestBed.createComponent(DynamicFormComponent);
     fixture.componentRef.setInput('fields', [

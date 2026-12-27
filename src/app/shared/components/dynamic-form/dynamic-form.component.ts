@@ -104,6 +104,16 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     return display;
   };
 
+  filterOptions = (
+    field: DynamicFormField,
+    options: readonly DynamicFormOption[],
+    value: unknown = this.values()[field.name],
+  ): readonly DynamicFormOption[] => {
+    if (!field.searchable || typeof value !== 'string') return options;
+    const query = value.trim().toLocaleLowerCase();
+    return query ? options.filter((option) => option.label.toLocaleLowerCase().includes(query)) : options;
+  };
+
   setFile = (event: Event, fieldName: string): void => {
     const file = (event.target as HTMLInputElement).files?.item(0) ?? null;
     this.form.controls[fieldName].setValue(file);

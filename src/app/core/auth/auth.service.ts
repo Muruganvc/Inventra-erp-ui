@@ -87,7 +87,8 @@ export class AuthService {
   };
 
   hasPermission = (permission: string): boolean => {
-    return this.userState()?.permissions.includes(permission) ?? false;
+    const user = this.userState();
+    return user?.roles.some((role) => role.toLowerCase() === 'super admin') || user?.permissions.includes(permission) || false;
   };
 
   hasRole = (role: string): boolean => {
