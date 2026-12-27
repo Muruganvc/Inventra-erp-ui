@@ -50,7 +50,7 @@
                     }
                   </mat-autocomplete>
                 } @else {
-                  <input matInput [type]="field.type === 'number' ? 'number' : field.type === 'password' ? 'password' : 'text'" [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [readonly]="field.readonly ?? false" [autocomplete]="field.type === 'password' ? 'new-password' : null" />
+                  <input matInput [type]="field.type === 'number' ? 'number' : field.type === 'password' ? 'password' : field.type === 'tel' ? 'tel' : 'text'" [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [readonly]="field.readonly ?? false" [autocomplete]="field.type === 'password' ? 'new-password' : field.type === 'tel' ? 'tel-national' : null" [attr.maxlength]="field.type === 'tel' ? 10 : null" [attr.inputmode]="field.type === 'tel' ? 'numeric' : null" [attr.pattern]="field.type === 'tel' ? '[0-9]{10}' : null" />
                 }
                 @if (errorMessage(field)) { <mat-error>{{ errorMessage(field) }}</mat-error> }
               </mat-form-field>

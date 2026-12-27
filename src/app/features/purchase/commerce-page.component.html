@@ -24,7 +24,7 @@
         <p>A matching phone or email reuses an existing customer. For a new customer, enter a name and phone or email. Leave all fields blank for a walk-in sale.</p>
         <div class="customer-fields">
           <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Customer name</mat-label><input matInput [ngModel]="customerName()" (ngModelChange)="customerName.set($event)" maxlength="200" /></mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Phone</mat-label><input matInput type="tel" [ngModel]="customerPhone()" (ngModelChange)="customerPhone.set($event)" maxlength="32" /></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Phone</mat-label><input matInput type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit phone number" [ngModel]="customerPhone()" (ngModelChange)="customerPhone.set($event)" maxlength="10" pattern="[0-9]{10}" />@if (customerPhoneInvalid()) { <mat-error>Enter a 10-digit phone number.</mat-error> }</mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Email</mat-label><input matInput type="email" [ngModel]="customerEmail()" (ngModelChange)="customerEmail.set($event)" maxlength="320" /></mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Address</mat-label><input matInput [ngModel]="customerAddress()" (ngModelChange)="customerAddress.set($event)" maxlength="1000" /></mat-form-field>
         </div>

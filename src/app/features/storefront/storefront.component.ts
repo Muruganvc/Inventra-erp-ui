@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { GuestOrderService } from '../commerce/guest-order.service';
 import { GuestOrderReceipt, StorefrontProduct } from '../commerce/guest-order.models';
+import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
 
 interface CartItem {
   product: StorefrontProduct;
@@ -94,15 +95,20 @@ export class StorefrontComponent {
 
   submitOrder = (): void => {
     const lines = this.cart().map((item) => ({ productId: item.product.id, quantity: item.quantity }));
-    if (lines.length === 0 || !this.customerName.trim() || !this.customerPhone.trim()) {
+    const customerPhone = this.customerPhone.trim();
+    if (lines.length === 0 || !this.customerName.trim() || !customerPhone) {
       this.orderError.set('Add at least one product and enter your name and phone number.');
+      return;
+    }
+    if (!isTenDigitPhoneNumber(customerPhone)) {
+      this.orderError.set('Enter a 10-digit phone number.');
       return;
     }
     this.submitting.set(true);
     this.orderError.set(null);
     this.guestOrders.submit({
       customerName: this.customerName.trim(),
-      customerPhone: this.customerPhone.trim(),
+      customerPhone,
       lines,
     }).subscribe({
       next: (receipt) => {

@@ -25,6 +25,7 @@ import { formatUiDate } from '../../shared/utils/date-format';
 import { CommerceQueryService } from '../commerce/commerce-query.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/services/thermal-receipt-print.service';
+import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
 
 interface ProductOption extends DynamicFormOption {
   barcode?: string;
@@ -137,6 +138,10 @@ export class CommercePageComponent {
   readonly today = new Date().toISOString().slice(0, 10);
   readonly customerName = signal('');
   readonly customerPhone = signal('');
+  readonly customerPhoneInvalid = computed(() => {
+    const phone = this.customerPhone().trim();
+    return phone.length > 0 && !isTenDigitPhoneNumber(phone);
+  });
   readonly customerEmail = signal('');
   readonly customerAddress = signal('');
   readonly rowActions = computed<readonly RowAction[]>(() => this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : []);
@@ -245,6 +250,11 @@ export class CommercePageComponent {
     if (!this.canWrite() || this.saving()) return;
     const header = this.header();
     if (!header) { this.notify.error('Validate the invoice details before submitting.'); return; }
+    const customerPhone = this.customerPhone().trim();
+    if (this.isSales() && this.isInvoice() && customerPhone && !isTenDigitPhoneNumber(customerPhone)) {
+      this.notify.error('Enter a 10-digit customer phone number.');
+      return;
+    }
     this.saving.set(true);
     if (this.isPayment()) { this.postPayment(header); return; }
     if (this.lines().length === 0) { this.saving.set(false); this.notify.error('Add at least one product line.'); return; }
@@ -265,7 +275,7 @@ export class CommercePageComponent {
       lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, sellingPrice: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
       paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
       customerName: this.customerName().trim() || null,
-      customerPhone: this.customerPhone().trim() || null,
+      customerPhone: customerPhone || null,
       customerEmail: this.customerEmail().trim() || null,
       customerAddress: this.customerAddress().trim() || null,
     };

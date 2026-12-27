@@ -37,11 +37,9 @@ export class GuestOrdersPageComponent {
 
   constructor() {
     this.load();
-    this.refreshPendingCount();
     timer(60_000, 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (this.loading() || this.reviewingId() !== null) return;
       this.load(this.page(), true);
-      this.refreshPendingCount();
     });
   }
 

@@ -93,7 +93,8 @@ export class MasterDataPageComponent {
     if (!definition) return;
     if (event.action === 'delete') {
       if (!this.auth.hasPermission(`${definition.permission}.delete`)) return;
-      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `Delete “${String(event.row['name'] ?? event.row['code'] ?? event.row['id'])}”? This item may be in use by other records.`, confirmLabel: 'Delete', destructive: true })
+      const recordName = String(event.row['name'] ?? event.row['code'] ?? event.row['id']).trim();
+      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `“${recordName}” may be in use by other records. This deletion cannot be undone.`, confirmLabel: 'Delete', destructive: true })
         .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
           if (!confirmed) return;
           this.masterData.delete(definition.endpoint, event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

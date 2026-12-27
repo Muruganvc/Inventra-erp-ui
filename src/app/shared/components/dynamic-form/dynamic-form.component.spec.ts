@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { Validators } from '@angular/forms';
 import { DynamicFormComponent } from './dynamic-form.component';
 import { DynamicFormField, DynamicFormOption } from './dynamic-form.models';
+import { TEN_DIGIT_PHONE_NUMBER_PATTERN } from '../../utils/phone-number';
 
 describe('DynamicFormComponent', () => {
   beforeEach(async () => {
@@ -47,6 +49,34 @@ describe('DynamicFormComponent', () => {
 
     expect(fixture.componentInstance.form.controls['decimalPlaces'].value).toBeNull();
     expect((fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement).value).toBe('');
+    fixture.destroy();
+  });
+
+  it('renders telephone fields as numeric inputs limited to ten digits', () => {
+    const fixture = TestBed.createComponent(DynamicFormComponent);
+    fixture.componentRef.setInput('fields', [
+      {
+        name: 'phone',
+        label: 'Phone',
+        type: 'tel',
+        row: 1,
+        columns: 1,
+        columnSpan: 1,
+        validators: [Validators.pattern(TEN_DIGIT_PHONE_NUMBER_PATTERN)],
+      },
+    ]);
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input[type="tel"]') as HTMLInputElement;
+    expect(input.maxLength).toBe(10);
+    expect(input.inputMode).toBe('numeric');
+    fixture.componentInstance.form.controls['phone'].setValue('123456789');
+    expect(fixture.componentInstance.form.controls['phone'].invalid).toBe(true);
+
+    fixture.componentInstance.form.controls['phone'].setValue('0123456789');
+    expect(fixture.componentInstance.form.controls['phone'].valid).toBe(true);
+    fixture.componentInstance.form.controls['phone'].setValue('123456789a');
+    expect(fixture.componentInstance.form.controls['phone'].invalid).toBe(true);
     fixture.destroy();
   });
 });

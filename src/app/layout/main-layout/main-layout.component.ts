@@ -9,7 +9,7 @@ import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { LoadingIndicatorComponent } from '../../shared/components/loading-indicator/loading-indicator.component';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter } from 'rxjs';
+import { filter, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { LoadingService } from '../../core/services/loading.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -47,6 +47,8 @@ export class MainLayoutComponent {
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly guestOrders = inject(GuestOrderService);
+  private pendingGuestOrderCountRefreshFailed = false;
+  private pendingGuestOrderCountLoading = false;
   readonly pendingGuestOrderCount = this.guestOrders.pendingCount;
 
   constructor() {
@@ -63,12 +65,8 @@ export class MainLayoutComponent {
     });
     this.setBreadcrumbs(this.router.url);
     if (this.auth.hasPermission('sales.read')) {
-      this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: (count) => {
-          if (count > 0) this.notifications.info(`${count} guest order${count === 1 ? '' : 's'} awaiting review.`);
-        },
-        error: () => this.notifications.error('Pending guest orders could not be loaded.'),
-      });
+      this.refreshGuestOrderCount(true);
+      timer(60_000, 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshGuestOrderCount());
     }
   }
 
@@ -108,6 +106,24 @@ export class MainLayoutComponent {
 
   logout = (): void => {
     this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
+  };
+
+  private refreshGuestOrderCount = (initial = false): void => {
+    if (this.pendingGuestOrderCountLoading) return;
+    this.pendingGuestOrderCountLoading = true;
+    this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (count) => {
+        this.pendingGuestOrderCountLoading = false;
+        this.pendingGuestOrderCountRefreshFailed = false;
+        if (initial && count > 0) this.notifications.info(`${count} guest order${count === 1 ? '' : 's'} awaiting review.`);
+      },
+      error: () => {
+        this.pendingGuestOrderCountLoading = false;
+        if (this.pendingGuestOrderCountRefreshFailed) return;
+        this.pendingGuestOrderCountRefreshFailed = true;
+        this.notifications.error(initial ? 'Pending guest orders could not be loaded.' : 'Pending guest orders could not be refreshed.');
+      },
+    });
   };
 
   private setBreadcrumbs = (url: string): void => {

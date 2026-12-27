@@ -14,8 +14,39 @@ export interface ConfirmationDialogData {
   selector: 'app-confirmation-dialog',
   standalone: true,
   imports: [MatButtonModule, MatDialogModule, MatIconModule],
-  template: `<div class="dialog-icon" [class.destructive]="data.destructive"><mat-icon>{{ data.destructive ? 'delete_outline' : 'help_outline' }}</mat-icon></div><h2 mat-dialog-title>{{ data.title }}</h2><mat-dialog-content><p>{{ data.message }}</p></mat-dialog-content><mat-dialog-actions align="end"><button mat-button [mat-dialog-close]="false">Cancel</button><button mat-flat-button [color]="data.destructive ? 'warn' : 'primary'" [mat-dialog-close]="true">{{ data.confirmLabel ?? 'Confirm' }}</button></mat-dialog-actions>`,
-  styles: [`.dialog-icon{display:grid;place-items:center;width:2.7rem;height:2.7rem;margin:1.1rem 1.5rem 0;border-radius:.8rem;background:#fff0ee;color:#b42318}.dialog-icon:not(.destructive){background:#eef6f3;color:#08785d}h2{margin-top:.6rem}p{color:#667085;line-height:1.55}mat-dialog-actions{padding:0 1.5rem 1.2rem}`],
+  template: `
+    <section class="confirmation-dialog" [class.destructive]="data.destructive">
+      <span class="dialog-icon">
+        <mat-icon aria-hidden="true">{{ data.destructive ? 'delete_outline' : 'help_outline' }}</mat-icon>
+      </span>
+      <span class="dialog-eyebrow">{{ data.destructive ? 'CONFIRM DELETION' : 'CONFIRM THIS ACTION' }}</span>
+      <h2 mat-dialog-title>{{ data.title }}</h2>
+      <mat-dialog-content>
+        <p>{{ data.message }}</p>
+      </mat-dialog-content>
+      <mat-dialog-actions>
+        <button mat-stroked-button [mat-dialog-close]="false">Cancel</button>
+        <button class="confirm-button" mat-flat-button [color]="data.destructive ? 'warn' : 'primary'" [mat-dialog-close]="true">
+          <mat-icon aria-hidden="true">{{ data.destructive ? 'delete_outline' : 'check' }}</mat-icon>
+          {{ data.confirmLabel ?? 'Confirm' }}
+        </button>
+      </mat-dialog-actions>
+    </section>
+  `,
+  styles: [`
+    :host { display: block; }
+    .confirmation-dialog { padding: 1.75rem; text-align: center; }
+    .dialog-icon { display: grid; width: 3.25rem; height: 3.25rem; margin: 0 auto 1rem; place-items: center; border-radius: 50%; background: #e9f5ef; color: #137b64; }
+    .destructive .dialog-icon { background: #fff0ee; color: #b42318; }
+    .dialog-eyebrow { display: block; margin-bottom: .35rem; color: #b42318; font-size: .65rem; font-weight: 750; letter-spacing: .1em; }
+    :not(.destructive) > .dialog-eyebrow { color: #137b64; }
+    h2 { margin: 0; color: var(--text-primary, #183239); font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+    mat-dialog-content { margin: .75rem 0 0; padding: 0; }
+    p { margin: 0; color: var(--text-secondary, #667780); font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+    mat-dialog-actions { display: flex; min-height: 0; justify-content: center; gap: .75rem; margin: 1.4rem 0 0; padding: 1.15rem 0 0; border-top: 1px solid var(--border, #e4eaed); }
+    mat-dialog-actions button { flex: 1; min-width: 0; border-radius: .6rem; }
+    .confirm-button mat-icon { width: 1.1rem; height: 1.1rem; margin-right: .35rem; font-size: 1.1rem; }
+  `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfirmationDialogComponent {

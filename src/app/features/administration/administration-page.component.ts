@@ -14,6 +14,7 @@ import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynam
 import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
 import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from '../../shared/components/dynamic-table/dynamic-table.models';
+import { TEN_DIGIT_PHONE_NUMBER_PATTERN } from '../../shared/utils/phone-number';
 import { AdministrationService, AdminRecord } from './administration.service';
 import { PageResponse } from '../../core/models/api.models';
 import { DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
@@ -66,7 +67,7 @@ export class AdministrationPageComponent {
     { name: 'companyName', label: 'Company name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(120)] },
     { name: 'legalName', label: 'Registered legal name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(160)] },
     { name: 'gstNumber', label: 'GSTIN', type: 'text', row: 2, columns: 3, columnSpan: 1, validators: [Validators.pattern(/^[0-9A-Z]{15}$/)] },
-    { name: 'phone', label: 'Business phone', type: 'text', row: 2, columns: 3, columnSpan: 1, validators: [Validators.pattern(/^[+\d\s()-]{7,20}$/)] },
+    { name: 'phone', label: 'Business phone', type: 'tel', placeholder: '10-digit phone number', row: 2, columns: 3, columnSpan: 1, validators: [Validators.pattern(TEN_DIGIT_PHONE_NUMBER_PATTERN)], validationMessages: { pattern: 'Enter a 10-digit phone number.' } },
     { name: 'email', label: 'Business email', type: 'text', row: 2, columns: 3, columnSpan: 1, validators: [Validators.email] },
     { name: 'address', label: 'Business address', type: 'textarea', row: 3, columns: 1, columnSpan: 1, rows: 3 },
     { name: 'invoicePrefix', label: 'Invoice number prefix', type: 'text', required: true, row: 4, columns: 2, columnSpan: 1, validators: [Validators.maxLength(12)] },

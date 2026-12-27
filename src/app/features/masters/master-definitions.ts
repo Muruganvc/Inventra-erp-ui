@@ -1,10 +1,16 @@
 import { Validators } from '@angular/forms';
 import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableColumn } from '../../shared/components/dynamic-table/dynamic-table.models';
+import { TEN_DIGIT_PHONE_NUMBER_PATTERN } from '../../shared/utils/phone-number';
 import { MasterDefinition, MasterRecord } from './master-data.models';
 
 const columns = (...items: DynamicTableColumn<MasterRecord>[]): readonly DynamicTableColumn<MasterRecord>[] => items;
 const field = (name: string, label: string, type: DynamicFormField['type'], row: number, columns: number, options: Partial<DynamicFormField> = {}): DynamicFormField => ({ name, label, type, row, columns, columnSpan: 1, ...options });
+const phoneField = (name: string, label: string, row: number, columnCount: number): DynamicFormField => field(name, label, 'tel', row, columnCount, {
+  placeholder: '10-digit phone number',
+  validators: [Validators.pattern(TEN_DIGIT_PHONE_NUMBER_PATTERN)],
+  validationMessages: { pattern: 'Enter a 10-digit phone number.' },
+});
 const activeField = field('status', 'Active', 'checkbox', 3, 2, { defaultValue: true });
 const statusColumn: DynamicTableColumn<MasterRecord> = { key: 'status', label: 'Status', type: 'status', sortable: true, filterable: true };
 
@@ -22,7 +28,7 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
   brands: {
     title: 'Brands / Companies', singular: 'Brand', endpoint: 'brands', permission: 'brands',
     columns: columns({ key: 'name', label: 'Brand', sortable: true, filterable: true }, { key: 'companyName', label: 'Company' }, { key: 'contactNumber', label: 'Contact' }, statusColumn),
-    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), field('contactNumber', 'Contact number', 'text', 2, 2, { validators: [Validators.pattern(/^[+\d\s()-]{7,20}$/)] }), activeField],
+    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), phoneField('contactNumber', 'Contact number', 2, 2), activeField],
   },
   units: {
     title: 'Units', singular: 'Unit', endpoint: 'units', permission: 'units',
@@ -45,9 +51,7 @@ suppliers: {
   fields: [
     field('code', 'Supplier code', 'text', 1, 2, { required: true }),
     field('name', 'Supplier name', 'text', 1, 2, { required: true }),
-    field('phone', 'Phone', 'text', 2, 3, {
-      validators: [Validators.pattern(/^[+\d\s()-]{7,20}$/)],
-    }),
+    phoneField('phone', 'Phone', 2, 3),
     field('email', 'Email', 'text', 2, 3, {
       validators: [Validators.email],
     }),
@@ -74,9 +78,7 @@ customers: {
   fields: [
     field('code', 'Customer code', 'text', 1, 2, { required: true }),
     field('name', 'Customer name', 'text', 1, 2, { required: true }),
-    field('phone', 'Phone', 'text', 2, 3, {
-      validators: [Validators.pattern(/^[+\d\s()-]{7,20}$/)],
-    }),
+    phoneField('phone', 'Phone', 2, 3),
     field('email', 'Email', 'text', 2, 3, {
       validators: [Validators.email],
     }),
