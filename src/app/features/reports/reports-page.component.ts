@@ -62,6 +62,12 @@ export class ReportsPageComponent {
   readonly error = signal<string | null>(null);
   readonly hasRun = signal(false);
   readonly hasTotals = computed(() => Object.keys(this.totals()).length > 0);
+  private parseDate = (value: string): Date => {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  };
+  private today = (): string => { return new Date().toISOString().slice(0, 10); };
+  private startOfMonth = (): string => { return `${new Date().toISOString().slice(0, 7)}-01`; };
   readonly form = inject(FormBuilder).nonNullable.group({ from: [this.parseDate(this.startOfMonth()), Validators.required], to: [this.parseDate(this.today()), Validators.required] });
 
   private readonly route = inject(ActivatedRoute);
@@ -83,7 +89,7 @@ export class ReportsPageComponent {
     });
   }
 
-  run(): void {
+  run = (): void => {
     this.form.markAllAsTouched();
     const { from, to } = this.form.getRawValue();
     if (this.form.invalid || from > to) { this.notifications.error('Choose a valid date range.'); return; }
@@ -92,37 +98,31 @@ export class ReportsPageComponent {
       next: (result: ReportResult<ReportRow>) => { this.rows.set(result.rows); this.totals.set(result.totals ?? {}); this.generatedAt.set(result.generatedAt); this.loading.set(false); this.hasRun.set(true); },
       error: () => { this.rows.set([]); this.error.set('This report could not be loaded. Check the selected date range and try again.'); this.loading.set(false); this.hasRun.set(true); },
     });
-  }
+  };
 
-  exportCsv(): void { this.exports.toCsv(this.rowsForExport(), `inventra-${this.feature()}`); }
-  print(): void { window.print(); }
-  exportPdf(): void {
+  exportCsv = (): void => { this.exports.toCsv(this.rowsForExport(), `inventra-${this.feature()}`); };
+  print = (): void => { window.print(); };
+  exportPdf = (): void => {
     const columns = this.definition().columns;
     const rows = this.rows().map((row) => columns.map((column) => this.exportValue(row, column)));
     this.exports.toPdf(columns.map((column) => column.label), rows, `inventra-${this.feature()}`, this.definition().title);
-  }
+  };
 
-  formatGeneratedAt(value: string): string { return formatUiDateTime(value); }
+  formatGeneratedAt = (value: string): string => { return formatUiDateTime(value); };
 
-  private rowsForExport(): Record<string, unknown>[] {
+  private rowsForExport = (): Record<string, unknown>[] => {
     return this.rows().map((row) => Object.fromEntries(this.definition().columns.map((column) => [
       column.label,
       column.type === 'date' ? formatUiDate(row[column.key] as string | null | undefined) : row[column.key],
     ])));
-  }
-  private exportValue(row: ReportRow, column: DynamicTableColumn<ReportRow>): string { return String(column.type === 'date' ? formatUiDate(row[column.key] as string | null | undefined) : row[column.key] ?? ''); }
-  private setRange(from: string, to: string): void { this.form.setValue({ from: this.parseDate(from), to: this.parseDate(to) }); }
-  private parseDate(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  }
-  private formatDate(date: Date): string {
+  };
+  private exportValue = (row: ReportRow, column: DynamicTableColumn<ReportRow>): string => { return String(column.type === 'date' ? formatUiDate(row[column.key] as string | null | undefined) : row[column.key] ?? ''); };
+  private setRange = (from: string, to: string): void => { this.form.setValue({ from: this.parseDate(from), to: this.parseDate(to) }); };
+  private formatDate = (date: Date): string => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
-  private today(): string { return new Date().toISOString().slice(0, 10); }
-  private startOfMonth(): string { return `${new Date().toISOString().slice(0, 7)}-01`; }
-  private daysAgo(count: number): string { const date = new Date(); date.setDate(date.getDate() - count); return date.toISOString().slice(0, 10); }
+  };
+  private daysAgo = (count: number): string => { const date = new Date(); date.setDate(date.getDate() - count); return date.toISOString().slice(0, 10); };
 }

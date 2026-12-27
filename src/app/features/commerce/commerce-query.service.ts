@@ -9,7 +9,7 @@ import { DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic
 export class CommerceQueryService {
   private readonly api = inject(ApiService);
 
-  list<T extends object & { id: number }>(resource: string, query: DynamicTableQuery): Observable<PageResponse<T>> {
+  list = <T extends object & { id: number }>(resource: string, query: DynamicTableQuery): Observable<PageResponse<T>> => {
     return this.api.get<PageResponse<T>>(resource, {
       page: query.page,
       pageSize: query.pageSize,
@@ -18,17 +18,17 @@ export class CommerceQueryService {
       search: query.search,
       ...Object.fromEntries(Object.entries(query.filters ?? {}).map(([key, value]) => [`filter[${key}]`, value])),
     });
-  }
+  };
 
-  options<T extends DynamicFormOption = DynamicFormOption>(resource: string): Observable<readonly T[]> {
+  options = <T extends DynamicFormOption = DynamicFormOption>(resource: string): Observable<readonly T[]> => {
     return this.api.get<readonly T[]>(resource);
-  }
+  };
 
-  invoice<T>(resource: string, id: number): Observable<T> {
+  invoice = <T>(resource: string, id: number): Observable<T> => {
     return this.api.get<T>(`${resource}/${id}`);
-  }
+  };
 
-  byBarcode<T>(code: string): Observable<T> {
+  byBarcode = <T>(code: string): Observable<T> => {
     return this.api.get<T>('products/by-barcode', { code });
-  }
+  };
 }

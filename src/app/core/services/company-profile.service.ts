@@ -32,15 +32,15 @@ export class CompanyProfileService {
   readonly profile = this.profileState.asReadonly();
   readonly companyName = computed(() => this.profileState().companyName || environment.companyName);
 
-  load(): Observable<CompanyProfile> {
+  load = (): Observable<CompanyProfile> => {
     return this.api.get<CompanyProfile>('company-profile').pipe(tap((profile) => this.profileState.set(profile)));
-  }
+  };
 
-  save(profile: CompanyProfile): Observable<CompanyProfile> {
+  save = (profile: CompanyProfile): Observable<CompanyProfile> => {
     return this.api.put<CompanyProfile, CompanyProfile>('company-profile', profile).pipe(tap((saved) => this.profileState.set(saved)));
-  }
+  };
 
-  setProfile(profile: CompanyProfile): void {
+  setProfile = (profile: CompanyProfile): void => {
     this.profileState.set(profile);
-  }
+  };
 }

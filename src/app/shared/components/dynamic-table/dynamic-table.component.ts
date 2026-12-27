@@ -56,89 +56,89 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @HostListener('document:click', ['$event'])
-  closeColumnPicker(event: MouseEvent): void {
+  closeColumnPicker = (event: MouseEvent): void => {
     const picker = this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.column-picker');
     if (picker && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
-  }
+  };
 
   ngOnInit(): void {
     this.hiddenColumns.set(this.columns().filter((column) => column.visible === false).map((column) => column.key));
   }
 
-  value(row: T, key: string): string {
+  value = (row: T, key: string): string => {
     const value = (row as Record<string, unknown>)[key];
     return value === null || value === undefined ? '' : String(value);
-  }
+  };
 
-  formatted(row: T, column: DynamicTableColumn<T>): string {
+  formatted = (row: T, column: DynamicTableColumn<T>): string => {
     const raw = (row as Record<string, unknown>)[column.key];
     if (raw === null || raw === undefined || raw === '') return '—';
     if (column.type === 'currency') return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(raw));
     if (column.type === 'number') return new Intl.NumberFormat('en-IN').format(Number(raw));
     if (column.type === 'date') return formatUiDate(String(raw));
     return String(raw);
-  }
+  };
 
-  setSearch(value: string): void {
+  setSearch = (value: string): void => {
     this.searchTerm.set(value);
     this.pageIndex.set(0);
     this.emitQuery();
-  }
+  };
 
-  toggleSort(column: DynamicTableColumn<T>): void {
+  toggleSort = (column: DynamicTableColumn<T>): void => {
     if (!column.sortable) return;
     this.sort.update((current) => current?.key === column.key
       ? { key: column.key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
       : { key: column.key, direction: 'asc' });
     this.pageIndex.set(0);
     this.emitQuery();
-  }
+  };
 
-  changePage(delta: number): void {
+  changePage = (delta: number): void => {
     const next = Math.min(this.pageCount() - 1, Math.max(0, this.pageIndex() + delta));
     this.pageIndex.set(next);
     this.emitQuery();
-  }
+  };
 
-  changePageSize(value: number): void {
+  changePageSize = (value: number): void => {
     this.pageSize.set(value);
     this.pageIndex.set(0);
     this.emitQuery();
-  }
+  };
 
-  toggleColumn(key: string): void {
+  toggleColumn = (key: string): void => {
     this.hiddenColumns.update((hidden) => hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key]);
-  }
+  };
 
-  toggleRow(row: T, checked: boolean): void {
+  toggleRow = (row: T, checked: boolean): void => {
     this.selected.update((current) => {
       const next = new Set(current);
       checked ? next.add(row) : next.delete(row);
       this.selectionChange.emit([...next]);
       return next;
     });
-  }
+  };
 
-  togglePage(checked: boolean): void {
+  togglePage = (checked: boolean): void => {
     const next = new Set(this.selected());
     for (const row of this.displayRows()) checked ? next.add(row) : next.delete(row);
     this.selected.set(next);
     this.selectionChange.emit([...next]);
-  }
+  };
 
-  isSelected(row: T): boolean { return this.selected().has(row); }
-  pageIsSelected(): boolean { return this.displayRows().length > 0 && this.displayRows().every((row) => this.isSelected(row)); }
-  action(action: RowAction, row: T): void { this.rowAction.emit({ action, row }); }
+  isSelected = (row: T): boolean => { return this.selected().has(row); };
+  pageIsSelected = (): boolean => { return this.displayRows().length > 0 && this.displayRows().every((row) => this.isSelected(row)); };
+  action = (action: RowAction, row: T): void => { this.rowAction.emit({ action, row }); };
 
-  exportExcel(): void {
+  exportExcel = (): void => {
     const rows = this.rows().map((row) => Object.fromEntries(this.visibleColumns().map((column) => [
       column.label,
       column.type === 'date' ? this.formatted(row, column) : (row as Record<string, unknown>)[column.key],
     ])));
     this.exports.toExcel(rows, this.exportFileName());
-  }
+  };
 
-  private emitQuery(): void {
+  private emitQuery = (): void => {
     const sort = this.sort();
     this.queryChange.emit({
       page: this.pageIndex() + 1,
@@ -146,5 +146,5 @@ export class DynamicTableComponent<T extends object> implements OnInit {
       ...(sort ? { sortBy: sort.key, sortDirection: sort.direction } : {}),
       ...(this.searchTerm() ? { search: this.searchTerm() } : {}),
     });
-  }
+  };
 }

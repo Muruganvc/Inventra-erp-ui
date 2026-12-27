@@ -164,7 +164,7 @@ export class CommercePageComponent {
     });
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
     const prefix = this.isSales() ? 'sales' : 'purchase';
     const endpoint = this.isReturn() ? `${prefix}-returns` : this.isPayment() ? `${this.isSales() ? 'customer' : 'supplier'}-payments` : this.isSales() ? 'sales' : 'purchases';
@@ -174,10 +174,10 @@ export class CommercePageComponent {
       next: (page) => { this.rows.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set(`${this.title()} could not be loaded. Try again later.`); this.loading.set(false); },
     });
-  }
+  };
 
-  headerReady(value: Record<string, unknown>): void { this.header.set(value); }
-  productSearchChanged(value: string | ProductOption): void {
+  headerReady = (value: Record<string, unknown>): void => { this.header.set(value); };
+  productSearchChanged = (value: string | ProductOption): void => {
     if (typeof value !== 'string') {
       this.productSearch.set(value);
       if (typeof value.value === 'number' || typeof value.value === 'string') this.selectedProductChanged(value.value);
@@ -187,8 +187,8 @@ export class CommercePageComponent {
     this.draftProductId.set('');
     this.draftRate.set('');
     this.draftGst.set('');
-  }
-  productDisplayLabel(product: ProductOption): string {
+  };
+  productDisplayLabel = (product: ProductOption): string => {
     const brand = product.brandName?.trim();
     const company = product.companyName?.trim();
     if (!brand && !company) {
@@ -198,8 +198,8 @@ export class CommercePageComponent {
     return [product.label, brand, company && company.toLocaleLowerCase() !== brand?.toLocaleLowerCase() ? company : '']
       .filter(Boolean)
       .join(' - ');
-  }
-  selectedProductChanged(id: number | string): void {
+  };
+  selectedProductChanged = (id: number | string): void => {
     const productId = Number(id);
     this.draftProductId.set(Number.isSafeInteger(productId) && productId > 0 ? productId : '');
     const product = this.productOptions().find((item) => Number(item.value) === productId);
@@ -207,9 +207,9 @@ export class CommercePageComponent {
     const price = this.isSales() ? product?.sellingPrice : product?.purchasePrice;
     this.draftRate.set(typeof price === 'number' && Number.isFinite(price) ? price : '');
     this.draftGst.set(typeof product?.gstPercentage === 'number' && Number.isFinite(product.gstPercentage) ? product.gstPercentage : '');
-  }
+  };
 
-  addLine(): void {
+  addLine = (): void => {
     const product = this.productOptions().find((item) => item.value === this.draftProductId());
     const quantity = this.draftQuantity();
     const rate = this.draftRate();
@@ -223,11 +223,11 @@ export class CommercePageComponent {
     }
     this.lines.update((items) => [...items, { productId: Number(product.value), productName: this.productDisplayLabel(product), quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst }]);
     this.productSearch.set(''); this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
-  }
+  };
 
-  removeLine(index: number): void { this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index)); }
+  removeLine = (index: number): void => { this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index)); };
 
-  searchBarcode(): void {
+  searchBarcode = (): void => {
     const barcode = this.barcodeQuery().trim();
     if (!barcode) return;
     this.queries.byBarcode<ProductOption>(barcode).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -239,9 +239,9 @@ export class CommercePageComponent {
       },
       error: () => this.notify.error('No product matched that barcode.'),
     });
-  }
+  };
 
-  submit(): void {
+  submit = (): void => {
     if (!this.canWrite() || this.saving()) return;
     const header = this.header();
     if (!header) { this.notify.error('Validate the invoice details before submitting.'); return; }
@@ -281,22 +281,22 @@ export class CommercePageComponent {
         error: (error) => this.invoiceFailed(error),
       });
     }
-  }
+  };
 
-  printInvoice(record: CommerceRecord): void {
+  printInvoice = (record: CommerceRecord): void => {
     const printWindow = this.isSales() ? this.receiptPrinter.openWindow() : null;
     if (this.isSales() && !printWindow) { this.notify.error('Allow pop-ups to print the customer receipt.'); return; }
     this.queries.invoice<InvoiceDetail>(this.isSales() ? 'sales' : 'purchases', record.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (invoice) => this.isSales() ? this.printCustomerReceipt(invoice, printWindow) : this.print(invoice),
       error: () => { printWindow?.close(); this.notify.error('Invoice details could not be retrieved for printing.'); },
     });
-  }
+  };
 
-  handleRowAction(event: DynamicTableAction<CommerceRecord>): void {
+  handleRowAction = (event: DynamicTableAction<CommerceRecord>): void => {
     if (event.action === 'view') this.printInvoice(event.row);
-  }
+  };
 
-  print(invoice: InvoiceDetail): void {
+  print = (invoice: InvoiceDetail): void => {
     const rows = (invoice.lines ?? []).map((line) => {
       const rate = line.rate ?? line.sellingPrice ?? 0;
       const discount = line.discountPercentage ?? 0;
@@ -304,9 +304,9 @@ export class CommercePageComponent {
       return [line.productName, line.quantity, this.money(rate), `${discount}%`, `${gst}%`, this.money(line.quantity * rate * (1 - discount / 100) * (1 + gst / 100))];
     });
     this.exports.toPdf(['Product', 'Qty', 'Rate', 'Discount', 'GST', 'Amount'], rows, invoice.invoiceNumber, `${this.isSales() ? 'Sales' : 'Purchase'} invoice ${invoice.invoiceNumber} · ${invoice.customerName ?? invoice.supplierName ?? invoice.partyName ?? ''} · ${formatUiDate(invoice.invoiceDate)}`);
-  }
+  };
 
-  printLatest(invoice: InvoiceDetail): void {
+  printLatest = (invoice: InvoiceDetail): void => {
     this.showPrintPrompt.set(false);
     if (this.isSales()) {
       const printWindow = this.receiptPrinter.openWindow();
@@ -320,16 +320,16 @@ export class CommercePageComponent {
     if (invoice.lines?.length) { this.print(invoice); return; }
     if (!invoice.id) { this.notify.error('The invoice was created but cannot be printed right now.'); return; }
     this.printInvoice({ id: invoice.id });
-  }
+  };
 
-  private fetchReceipt(id: number, printWindow: Window): void {
+  private fetchReceipt = (id: number, printWindow: Window): void => {
     this.queries.invoice<InvoiceDetail>('sales', id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (invoice) => this.printCustomerReceipt(invoice, printWindow),
       error: () => { printWindow.close(); this.notify.error('Sales details could not be retrieved for receipt printing.'); },
     });
-  }
+  };
 
-  private printCustomerReceipt(invoice: InvoiceDetail, printWindow: Window | null): void {
+  private printCustomerReceipt = (invoice: InvoiceDetail, printWindow: Window | null): void => {
     if (!printWindow) return;
     const items = (invoice.lines ?? []).map((line) => ({
       name: this.invoiceLineDisplayName(line),
@@ -356,9 +356,9 @@ export class CommercePageComponent {
       paymentMethod: invoice.paymentMethod,
     };
     this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
-  }
+  };
 
-  private invoiceLineDisplayName(line: InvoiceLineDetail): string {
+  private invoiceLineDisplayName = (line: InvoiceLineDetail): string => {
     const product = line.productId == null
       ? undefined
       : this.productOptions().find((option) => Number(option.value) === line.productId);
@@ -378,9 +378,9 @@ export class CommercePageComponent {
       return name.toLocaleLowerCase().endsWith(' - brand unavailable') ? name : `${name} - Brand unavailable`;
     }
     return name;
-  }
+  };
 
-  private salesReceiptSnapshot(request: SalesInvoiceRequest): InvoiceDetail {
+  private salesReceiptSnapshot = (request: SalesInvoiceRequest): InvoiceDetail => {
     return {
       invoiceNumber: '',
       invoiceDate: request.invoiceDate,
@@ -401,9 +401,9 @@ export class CommercePageComponent {
       balanceAmount: this.balanceDue(),
       paymentMethod: request.paymentMethod,
     };
-  }
+  };
 
-  private invoiceCreated(invoice: object | null | undefined, salesSnapshot?: InvoiceDetail): void {
+  private invoiceCreated = (invoice: object | null | undefined, salesSnapshot?: InvoiceDetail): void => {
     const response = invoice && typeof invoice === 'object' ? invoice as Partial<InvoiceDetail> : {};
     const createdInvoice: InvoiceDetail = salesSnapshot ? {
       ...salesSnapshot,
@@ -434,19 +434,19 @@ export class CommercePageComponent {
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
     this.load({ page: 1, pageSize: 10 });
-  }
+  };
 
-  dismissPrintPrompt(): void { this.showPrintPrompt.set(false); }
+  dismissPrintPrompt = (): void => { this.showPrintPrompt.set(false); };
 
-  private invoiceFailed(error: unknown): void {
+  private invoiceFailed = (error: unknown): void => {
     this.saving.set(false);
     const detail = this.apiErrorMessage(error);
     this.notify.error(detail
       ? `${this.partyName()} transaction failed: ${detail} Stock was not changed.`
       : `${this.partyName()} transaction failed. No changes were made.`);
-  }
+  };
 
-  private apiErrorMessage(error: unknown): string | null {
+  private apiErrorMessage = (error: unknown): string | null => {
     if (!(error instanceof HttpErrorResponse)) return null;
     if (typeof error.error === 'string') return error.error;
     if (typeof error.error !== 'object' || error.error === null) return null;
@@ -460,10 +460,10 @@ export class CommercePageComponent {
     if (typeof body.detail === 'string') return body.detail;
     if (typeof body.title === 'string') return body.title;
     return null;
-  }
+  };
 
-  money(value: number): string { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value); }
-  private reset(): void {
+  money = (value: number): string => { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value); };
+  private reset = (): void => {
     this.rows.set([]);
     this.totalCount.set(0);
     this.lines.set([]);
@@ -479,9 +479,9 @@ export class CommercePageComponent {
     this.paidAmount.set('');
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
-  }
+  };
 
-  private configure(): void {
+  private configure = (): void => {
     const status: DynamicTableColumn<CommerceRecord> = { key: 'paymentStatus', label: 'Payment status', type: 'status' };
     if (this.isInvoice()) {
       this.fields.set([
@@ -526,9 +526,9 @@ export class CommercePageComponent {
       { key: 'invoiceDate', label: 'Date', type: 'date', sortable: true }, { key: 'totalAmount', label: 'Total', type: 'currency', sortable: true },
       { key: 'paidAmount', label: 'Paid', type: 'currency' }, { key: 'balanceAmount', label: 'Balance', type: 'currency' }, status,
     ]);
-  }
+  };
 
-  private loadLookups(): void {
+  private loadLookups = (): void => {
     if (this.isInvoice() && !this.isSales()) {
       this.queries.options('lookups/suppliers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => { this.partyOptions.set(items); this.configure(); }, error: () => this.notify.error('Supplier options could not be loaded.') });
     }
@@ -550,9 +550,9 @@ export class CommercePageComponent {
     } else {
       this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => this.productOptions.set(items), error: () => this.notify.error('Product options could not be loaded.') });
     }
-  }
+  };
 
-  private enrichSalesProductBrands(options: readonly ProductOption[], page = 1, loaded: readonly ProductCatalogRecord[] = []): void {
+  private enrichSalesProductBrands = (options: readonly ProductOption[], page = 1, loaded: readonly ProductCatalogRecord[] = []): void => {
     const pageSize = 200;
     this.queries.list<ProductCatalogRecord>('products', { page, pageSize }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
@@ -572,14 +572,14 @@ export class CommercePageComponent {
         this.notify.error('Brand details could not be loaded. Check products.read permission.');
       },
     });
-  }
+  };
 
-  private loadSalesBrandCatalog(
+  private loadSalesBrandCatalog = (
     options: readonly ProductOption[],
     products: readonly ProductCatalogRecord[],
     page = 1,
     loaded: readonly BrandCatalogRecord[] = [],
-  ): void {
+  ): void => {
     this.queries.list<BrandCatalogRecord>('brands', { page, pageSize: 200 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         const brands = [...loaded, ...result.items];
@@ -594,13 +594,13 @@ export class CommercePageComponent {
         this.notify.error('Brand names loaded, but company names could not be retrieved.');
       },
     });
-  }
+  };
 
-  private applySalesBrandDetails(
+  private applySalesBrandDetails = (
     options: readonly ProductOption[],
     products: readonly ProductCatalogRecord[],
     brands: readonly BrandCatalogRecord[],
-  ): void {
+  ): void => {
     const catalog = new Map(products.map((product) => [product.id, product]));
     const brandCatalog = new Map(brands.map((brand) => [brand.id, brand]));
     this.productOptions.set(options.map((option) => {
@@ -614,16 +614,16 @@ export class CommercePageComponent {
         companyName: option.companyName || product?.companyName || brand?.companyName,
       };
     }));
-  }
+  };
 
-  private clearCustomerDetails(): void {
+  private clearCustomerDetails = (): void => {
     this.customerName.set('');
     this.customerPhone.set('');
     this.customerEmail.set('');
     this.customerAddress.set('');
-  }
+  };
 
-  private postReturn(header: Record<string, unknown>): void {
+  private postReturn = (header: Record<string, unknown>): void => {
     const request = { lines: this.lines().map((line) => ({ productId: line.productId, quantity: line.quantity, reason: String(header['reason']) })) };
     const result = this.isSales()
       ? this.sales.returnItems({ salesId: Number(header['salesId']), ...request })
@@ -631,9 +631,9 @@ export class CommercePageComponent {
     result.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.notify.success(`${this.isSales() ? 'Sales' : 'Purchase'} return recorded; stock updated.`); this.saving.set(false); this.header.set(null); this.lines.set([]); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.isSales() ? 'Sales' : 'Purchase'} return could not be recorded.`); },
     });
-  }
+  };
 
-  private postPayment(header: Record<string, unknown>): void {
+  private postPayment = (header: Record<string, unknown>): void => {
     const method = header['method'] as 'Cash' | 'UPI' | 'Card' | 'Bank Transfer' | 'Credit';
     const request = this.isSales()
       ? this.sales.recordPayment({ customerId: Number(header['customerId']), salesId: Number(header['salesId']), amount: Number(header['amount']), method, paidAt: String(header['paidAt']) })
@@ -641,7 +641,7 @@ export class CommercePageComponent {
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.notify.success(`${this.partyName()} payment recorded.`); this.saving.set(false); this.header.set(null); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.partyName()} payment could not be recorded.`); },
     });
-  }
+  };
 
-  private paymentOptions(isSales: boolean): DynamicFormOption[] { return (isSales ? ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'] : ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit']).map((value) => ({ label: value, value })); }
+  private paymentOptions = (isSales: boolean): DynamicFormOption[] => { return (isSales ? ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'] : ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit']).map((value) => ({ label: value, value })); };
 }

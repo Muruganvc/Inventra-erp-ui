@@ -66,7 +66,7 @@ export class MasterDataPageComponent {
     });
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     const definition = this.definition();
     if (!definition) return;
     this.query = query;
@@ -76,9 +76,9 @@ export class MasterDataPageComponent {
       next: (page: PageResponse<MasterRecord>) => { this.records.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set(`${definition.title} could not be loaded. Try again later.`); this.loading.set(false); },
     });
-  }
+  };
 
-  startCreate(): void {
+  startCreate = (): void => {
     const definition = this.definition();
     if (!definition || !this.canCreate()) return;
     this.selected.set(null);
@@ -86,9 +86,9 @@ export class MasterDataPageComponent {
     this.readOnly.set(false);
     this.formOpen.set(true);
     this.loadDynamicOptions(definition);
-  }
+  };
 
-  handleAction(event: DynamicTableAction<MasterRecord>): void {
+  handleAction = (event: DynamicTableAction<MasterRecord>): void => {
     const definition = this.definition();
     if (!definition) return;
     if (event.action === 'delete') {
@@ -109,9 +109,9 @@ export class MasterDataPageComponent {
     this.readOnly.set(event.action === 'view');
     this.formOpen.set(true);
     this.loadDynamicOptions(definition);
-  }
+  };
 
-  submit(value: Record<string, unknown>): void {
+  submit = (value: Record<string, unknown>): void => {
     const definition = this.definition();
     if (!definition || this.readOnly()) { this.closeForm(); return; }
     const selected = this.selected();
@@ -129,19 +129,19 @@ export class MasterDataPageComponent {
       next: () => { this.notifications.success(`${definition.singular} ${selected ? 'updated' : 'created'}.`); this.closeForm(); this.load(); },
       error: () => this.notifications.error(`${definition.singular} could not be saved. Review the fields and try again.`),
     });
-  }
+  };
 
-  initialValue(): Record<string, unknown> {
+  initialValue = (): Record<string, unknown> => {
     const selected = this.selected();
     return selected ? { ...selected, status: String(selected['status']).toLowerCase() === 'active' } : { status: true };
-  }
-  closeForm(): void { this.formOpen.set(false); this.selected.set(null); }
+  };
+  closeForm = (): void => { this.formOpen.set(false); this.selected.set(null); };
 
-  private loadDynamicOptions(definition: MasterDefinition): void {
+  private loadDynamicOptions = (definition: MasterDefinition): void => {
     if (!definition.fields.some((item) => item.name === 'categoryId')) return;
     this.masterData.options('lookups/categories').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (options) => this.fields.set(definition.fields.map((item) => item.name === 'categoryId' ? { ...item, options } : item)),
       error: () => this.notifications.error('Category options could not be loaded.'),
     });
-  }
+  };
 }

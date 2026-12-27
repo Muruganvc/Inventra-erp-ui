@@ -46,29 +46,29 @@ export class StorefrontComponent {
 
   constructor() { this.loadProducts(true); }
 
-  search(event: Event): void {
+  search = (event: Event): void => {
     event.preventDefault();
     this.loadProducts(true);
-  }
+  };
 
-  setSearchText(event: Event): void {
+  setSearchText = (event: Event): void => {
     this.searchText.set((event.target as HTMLInputElement).value);
-  }
+  };
 
-  loadMore(): void {
+  loadMore = (): void => {
     if (this.products().length < this.totalCount() && !this.loading()) this.loadProducts(false);
-  }
+  };
 
-  retryCatalog(): void { this.loadProducts(true); }
+  retryCatalog = (): void => { this.loadProducts(true); };
 
-  quantity(productId: number): number { return this.quantities[productId] ?? 1; }
+  quantity = (productId: number): number => { return this.quantities[productId] ?? 1; };
 
-  setQuantity(productId: number, event: Event): void {
+  setQuantity = (productId: number, event: Event): void => {
     const value = Number((event.target as HTMLInputElement).value);
     this.quantities = { ...this.quantities, [productId]: Number.isFinite(value) ? value : 0 };
-  }
+  };
 
-  addToCart(product: StorefrontProduct): void {
+  addToCart = (product: StorefrontProduct): void => {
     if (!product.isAvailable) return;
     const quantity = this.quantity(product.id);
     const items = this.cart();
@@ -86,13 +86,13 @@ export class StorefrontComponent {
       if (existing < 0) return [...items, { product, quantity }];
       return items.map((item, index) => index === existing ? { product, quantity } : item);
     });
-  }
+  };
 
-  removeFromCart(productId: number): void {
+  removeFromCart = (productId: number): void => {
     this.cart.update((items) => items.filter((item) => item.product.id !== productId));
-  }
+  };
 
-  submitOrder(): void {
+  submitOrder = (): void => {
     const lines = this.cart().map((item) => ({ productId: item.product.id, quantity: item.quantity }));
     if (lines.length === 0 || !this.customerName.trim() || !this.customerPhone.trim()) {
       this.orderError.set('Add at least one product and enter your name and phone number.');
@@ -116,17 +116,17 @@ export class StorefrontComponent {
         this.submitting.set(false);
       },
     });
-  }
+  };
 
-  formatCurrency(value: number): string {
+  formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value);
-  }
+  };
 
-  imageUrl(product: StorefrontProduct): string | null {
+  imageUrl = (product: StorefrontProduct): string | null => {
     return product.imageUrl ? `${this.apiBaseUrl}${product.imageUrl}` : null;
-  }
+  };
 
-  private loadProducts(reset: boolean): void {
+  private loadProducts = (reset: boolean): void => {
     const requestedPage = reset ? 1 : this.page() + 1;
     if (reset) {
       this.products.set([]);
@@ -147,9 +147,9 @@ export class StorefrontComponent {
         this.loading.set(false);
       },
     });
-  }
+  };
 
-  private errorMessage(error: unknown): string {
+  private errorMessage = (error: unknown): string => {
     if (error instanceof HttpErrorResponse) {
       if (error.status === 429) return 'Too many order requests. Please wait a minute and try again.';
       if (error.status === 0) return 'The store is temporarily unavailable. Please try again.';
@@ -163,5 +163,5 @@ export class StorefrontComponent {
       }
     }
     return 'Your order could not be submitted. Please try again.';
-  }
+  };
 }

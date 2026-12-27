@@ -7,7 +7,7 @@ import { ConfirmationDialogComponent, ConfirmationDialogData } from '../componen
 export class ConfirmationService {
   private readonly dialog = inject(MatDialog);
 
-  confirm(data: ConfirmationDialogData): Observable<boolean> {
+  confirm = (data: ConfirmationDialogData): Observable<boolean> => {
     return this.dialog.open(ConfirmationDialogComponent, { data, width: 'min(28rem, calc(100vw - 2rem))', autoFocus: 'first-tabbable' }).afterClosed().pipe(map((result) => result === true));
-  }
+  };
 }

@@ -87,7 +87,7 @@ export class ProductsPageComponent {
     this.load(this.query);
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
     this.loading.set(true);
     this.error.set(null);
@@ -95,17 +95,17 @@ export class ProductsPageComponent {
       next: (page) => { this.products.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set('Product records could not be loaded. Try again later.'); this.loading.set(false); },
     });
-  }
+  };
 
-  openCreate(): void {
+  openCreate = (): void => {
     if (!this.canCreate()) return;
     this.selectedProduct.set(null);
     this.formMode.set('add');
     this.readonlyMode.set(false);
     this.formOpen.set(true);
-  }
+  };
 
-  handleAction(event: DynamicTableAction<Product>): void {
+  handleAction = (event: DynamicTableAction<Product>): void => {
     if (event.action === 'delete') {
       if (!this.auth.hasPermission('products.delete')) return;
       this.confirmation.confirm({ title: 'Delete product?', message: `Delete ${event.row.productName} (${event.row.productCode})? This action cannot be undone.`, confirmLabel: 'Delete product', destructive: true })
@@ -120,9 +120,9 @@ export class ProductsPageComponent {
     this.formMode.set(event.action === 'view' ? 'edit' : 'edit');
     this.readonlyMode.set(event.action === 'view');
     this.formOpen.set(true);
-  }
+  };
 
-  initialValue(): Record<string, unknown> {
+  initialValue = (): Record<string, unknown> => {
     const product = this.selectedProduct();
     return product ? {
       ...product,
@@ -135,9 +135,9 @@ export class ProductsPageComponent {
       wholesalePrice: product.wholesalePrice ?? null,
       status: product.status.toLowerCase() === 'active',
     } : {};
-  }
+  };
 
-  save(value: Record<string, unknown>): void {
+  save = (value: Record<string, unknown>): void => {
     if (this.readonlyMode()) { this.closeForm(); return; }
     const { productImage, ...requestValue } = value;
     const request = {
@@ -157,7 +157,7 @@ export class ProductsPageComponent {
       next: () => { this.notifications.success(product ? 'Product updated.' : 'Product created.'); this.closeForm(); this.load(); },
       error: () => this.notifications.error('Product could not be saved. Review the form and try again.'),
     });
-  }
+  };
 
-  closeForm(): void { this.formOpen.set(false); this.selectedProduct.set(null); }
+  closeForm = (): void => { this.formOpen.set(false); this.selectedProduct.set(null); };
 }

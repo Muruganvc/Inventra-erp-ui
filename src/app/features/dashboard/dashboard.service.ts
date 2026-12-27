@@ -6,5 +6,5 @@ import { DashboardSummary } from './dashboard.models';
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly api = inject(ApiService);
-  getSummary(): Observable<DashboardSummary> { return this.api.get<DashboardSummary>('dashboard/summary'); }
+  getSummary = (): Observable<DashboardSummary> => { return this.api.get<DashboardSummary>('dashboard/summary'); };
 }

@@ -20,11 +20,11 @@ export interface AuditLogRecord {
 export class AuditLogsService {
   private readonly api = inject(ApiService);
 
-  list(query: DynamicTableQuery): Observable<PageResponse<AuditLogRecord>> {
+  list = (query: DynamicTableQuery): Observable<PageResponse<AuditLogRecord>> => {
     return this.api.get<PageResponse<AuditLogRecord>>('administration/audit-logs', {
       page: query.page,
       pageSize: query.pageSize,
       search: query.search,
     });
-  }
+  };
 }

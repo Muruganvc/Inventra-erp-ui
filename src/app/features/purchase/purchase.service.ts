@@ -7,8 +7,8 @@ import { PurchaseInvoice, PurchaseInvoicePage, PurchaseInvoiceRequest, PurchaseP
 @Injectable({ providedIn: 'root' })
 export class PurchaseService {
   private readonly api = inject(ApiService);
-  list(query: DynamicTableQuery): Observable<PurchaseInvoicePage> { return this.api.get<PurchaseInvoicePage>('purchases', { page: query.page, pageSize: query.pageSize, sortBy: query.sortBy, sortDirection: query.sortDirection, search: query.search }); }
-  create(request: PurchaseInvoiceRequest): Observable<PurchaseInvoice> { return this.api.post<PurchaseInvoice, PurchaseInvoiceRequest>('purchases', request); }
-  returnItems(request: PurchaseReturnRequest): Observable<void> { return this.api.post<void, PurchaseReturnRequest>('purchase-returns', request); }
-  recordPayment(request: PurchasePaymentRequest): Observable<void> { return this.api.post<void, PurchasePaymentRequest>('supplier-payments', request); }
+  list = (query: DynamicTableQuery): Observable<PurchaseInvoicePage> => { return this.api.get<PurchaseInvoicePage>('purchases', { page: query.page, pageSize: query.pageSize, sortBy: query.sortBy, sortDirection: query.sortDirection, search: query.search }); };
+  create = (request: PurchaseInvoiceRequest): Observable<PurchaseInvoice> => { return this.api.post<PurchaseInvoice, PurchaseInvoiceRequest>('purchases', request); };
+  returnItems = (request: PurchaseReturnRequest): Observable<void> => { return this.api.post<void, PurchaseReturnRequest>('purchase-returns', request); };
+  recordPayment = (request: PurchasePaymentRequest): Observable<void> => { return this.api.post<void, PurchasePaymentRequest>('supplier-payments', request); };
 }

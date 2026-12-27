@@ -66,7 +66,7 @@ export class AuditLogsPageComponent {
     this.load();
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
     this.loading.set(true);
     this.error.set(null);
@@ -84,20 +84,20 @@ export class AuditLogsPageComponent {
         this.loading.set(false);
       },
     });
-  }
+  };
 
-  handleRowAction(event: DynamicTableAction<AuditLogTableRow>): void {
+  handleRowAction = (event: DynamicTableAction<AuditLogTableRow>): void => {
     if (event.action === 'view') this.selectedLog.set(event.row);
-  }
+  };
 
-  private formatDateTime(value: string): string {
+  private formatDateTime = (value: string): string => {
     return formatUiDateTime(value, 'UTC');
-  }
+  };
 
-  formatValue(value: unknown, exists: boolean): string {
+  formatValue = (value: unknown, exists: boolean): string => {
     if (!exists) return '—';
     if (value === null) return 'null';
     if (typeof value === 'string') return formatUiDate(value, 'UTC') + (/[T ]\d{2}:\d{2}/.test(value) ? ' UTC' : '');
     return JSON.stringify(value) ?? String(value);
-  }
+  };
 }

@@ -17,7 +17,7 @@ export class AuthService {
   readonly accessToken = this.accessTokenState.asReadonly();
   readonly isDemoSession = this.demoSessionState.asReadonly();
 
-  login(request: LoginRequest): Observable<AuthSession> {
+  login = (request: LoginRequest): Observable<AuthSession> => {
     if (environment.demoAuthEnabled) {
       const credentials = environment.demoCredentials;
       if (request.email.toLowerCase() === credentials.email && request.password === credentials.password) {
@@ -57,9 +57,9 @@ export class AuthService {
       return throwError(() => new Error('Invalid development demo credentials.'));
     }
     return this.api.post<AuthSession, LoginRequest>('auth/login', request).pipe(tap((session) => this.acceptSession(session)));
-  }
+  };
 
-  refresh(): Observable<boolean> {
+  refresh = (): Observable<boolean> => {
     if (this.demoSessionState()) return of(this.isAuthenticated());
     if (this.refreshRequest) return this.refreshRequest;
     this.refreshRequest = this.api.post<AuthSession, Record<string, never>>('auth/refresh', {}).pipe(
@@ -73,9 +73,9 @@ export class AuthService {
       shareReplay({ bufferSize: 1, refCount: false }),
     );
     return this.refreshRequest;
-  }
+  };
 
-  logout(): Observable<void> {
+  logout = (): Observable<void> => {
     if (this.demoSessionState()) {
       this.clearSession();
       return of(undefined);
@@ -84,25 +84,25 @@ export class AuthService {
       catchError(() => of(undefined)),
       tap(() => this.clearSession()),
     );
-  }
+  };
 
-  hasPermission(permission: string): boolean {
+  hasPermission = (permission: string): boolean => {
     return this.userState()?.permissions.includes(permission) ?? false;
-  }
+  };
 
-  hasRole(role: string): boolean {
+  hasRole = (role: string): boolean => {
     return this.userState()?.roles.some((userRole) => userRole.toLowerCase() === role.toLowerCase()) ?? false;
-  }
+  };
 
-  clearSession(): void {
+  clearSession = (): void => {
     this.accessTokenState.set(null);
     this.userState.set(null);
     this.demoSessionState.set(false);
-  }
+  };
 
-  private acceptSession(session: AuthSession, demo = false): void {
+  private acceptSession = (session: AuthSession, demo = false): void => {
     this.accessTokenState.set(session.accessToken);
     this.userState.set(session.user);
     this.demoSessionState.set(demo);
-  }
+  };
 }

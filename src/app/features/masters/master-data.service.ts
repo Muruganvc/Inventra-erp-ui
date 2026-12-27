@@ -10,7 +10,7 @@ import { MasterRecord } from './master-data.models';
 export class MasterDataService {
   private readonly api = inject(ApiService);
 
-  list(endpoint: string, query: DynamicTableQuery): Observable<PageResponse<MasterRecord>> {
+  list = (endpoint: string, query: DynamicTableQuery): Observable<PageResponse<MasterRecord>> => {
     return this.api.get<PageResponse<MasterRecord>>(endpoint, {
       page: query.page,
       pageSize: query.pageSize,
@@ -19,10 +19,10 @@ export class MasterDataService {
       search: query.search,
       ...Object.fromEntries(Object.entries(query.filters ?? {}).map(([key, value]) => [`filter[${key}]`, value])),
     });
-  }
+  };
 
-  create(endpoint: string, value: Record<string, unknown>): Observable<MasterRecord> { return this.api.post<MasterRecord, Record<string, unknown>>(endpoint, value); }
-  update(endpoint: string, id: number, value: Record<string, unknown>): Observable<MasterRecord> { return this.api.put<MasterRecord, Record<string, unknown>>(`${endpoint}/${id}`, value); }
-  delete(endpoint: string, id: number): Observable<void> { return this.api.delete<void>(`${endpoint}/${id}`); }
-  options(endpoint: string): Observable<readonly DynamicFormOption[]> { return this.api.get<readonly DynamicFormOption[]>(endpoint); }
+  create = (endpoint: string, value: Record<string, unknown>): Observable<MasterRecord> => { return this.api.post<MasterRecord, Record<string, unknown>>(endpoint, value); };
+  update = (endpoint: string, id: number, value: Record<string, unknown>): Observable<MasterRecord> => { return this.api.put<MasterRecord, Record<string, unknown>>(`${endpoint}/${id}`, value); };
+  delete = (endpoint: string, id: number): Observable<void> => { return this.api.delete<void>(`${endpoint}/${id}`); };
+  options = (endpoint: string): Observable<readonly DynamicFormOption[]> => { return this.api.get<readonly DynamicFormOption[]>(endpoint); };
 }

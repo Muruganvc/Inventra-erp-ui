@@ -27,11 +27,11 @@ export interface ThermalSalesReceipt {
 
 @Injectable({ providedIn: 'root' })
 export class ThermalReceiptPrintService {
-  openWindow(): Window | null {
+  openWindow = (): Window | null => {
     return window.open('', '_blank', 'popup,width=420,height=720');
-  }
+  };
 
-  print(target: Window, company: CompanyProfile, receipt: ThermalSalesReceipt): void {
+  print = (target: Window, company: CompanyProfile, receipt: ThermalSalesReceipt): void => {
     const width = company.receiptPaperWidth === '58mm' ? '58mm' : '80mm';
     const bodyWidth = width === '58mm' ? '52mm' : '74mm';
     const safeItems = receipt.items.map((item) => {
@@ -49,10 +49,10 @@ export class ThermalReceiptPrintService {
     target.document.write(html);
     target.document.close();
     target.focus();
-  }
+  };
 
-  private money(value: number): string { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0); }
-  private quantity(value: number): string { return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 }).format(value); }
-  private formatDate(value: string): string { return formatUiDate(value); }
-  private escape(value: string): string { return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character); }
+  private money = (value: number): string => { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0); };
+  private quantity = (value: number): string => { return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 3 }).format(value); };
+  private formatDate = (value: string): string => { return formatUiDate(value); };
+  private escape = (value: string): string => { return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character); };
 }

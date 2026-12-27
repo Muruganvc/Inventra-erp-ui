@@ -32,7 +32,7 @@ export class LoginComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  submit(): void {
+  submit = (): void => {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.submitting()) return;
     this.submitting.set(true);
@@ -41,5 +41,5 @@ export class LoginComponent {
       next: () => this.router.navigateByUrl('/dashboard'),
       error: () => { this.error.set('Sign-in failed. Check your credentials or contact your administrator.'); this.submitting.set(false); },
     });
-  }
+  };
 }

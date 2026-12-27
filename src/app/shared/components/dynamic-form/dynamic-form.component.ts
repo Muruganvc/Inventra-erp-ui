@@ -72,33 +72,33 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     });
   }
 
-  isVisible(field: DynamicFormField): boolean {
+  isVisible = (field: DynamicFormField): boolean => {
     return field.visibleWhen?.(this.values()) ?? true;
-  }
+  };
 
-  errorMessage(field: DynamicFormField): string {
+  errorMessage = (field: DynamicFormField): string => {
     const control = this.form.controls[field.name];
     if (!control?.errors || !control.touched) return '';
     const firstError = Object.keys(control.errors)[0];
     return field.validationMessages?.[firstError] ?? (firstError === 'required' ? `${field.label} is required.` : `${field.label} is invalid.`);
-  }
+  };
 
-  displayOption(options: readonly DynamicFormOption[]): (value: unknown) => string {
+  displayOption = (options: readonly DynamicFormOption[]): (value: unknown) => string => {
     let display = this.optionDisplayCache.get(options);
     if (!display) {
       display = (value) => options.find((option) => option.value === value)?.label ?? (value === null || value === undefined ? '' : String(value));
       this.optionDisplayCache.set(options, display);
     }
     return display;
-  }
+  };
 
-  setFile(event: Event, fieldName: string): void {
+  setFile = (event: Event, fieldName: string): void => {
     const file = (event.target as HTMLInputElement).files?.item(0) ?? null;
     this.form.controls[fieldName].setValue(file);
     this.form.controls[fieldName].markAsTouched();
-  }
+  };
 
-  submit(): void {
+  submit = (): void => {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const values = this.form.getRawValue();
@@ -107,25 +107,25 @@ export class DynamicFormComponent implements OnChanges, OnInit {
       if (field.type === 'date' && value instanceof Date) values[field.name] = this.formatDateValue(value);
     }
     this.submitted.emit(values);
-  }
+  };
 
-  private parseDateValue(value: unknown): unknown {
+  private parseDateValue = (value: unknown): unknown => {
     if (typeof value !== 'string') return value;
     const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
     if (!match) return value;
     const [, year, month, day] = match;
     const date = new Date(Number(year), Number(month) - 1, Number(day));
     return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day) ? date : null;
-  }
+  };
 
-  private formatDateValue(date: Date): string {
+  private formatDateValue = (date: Date): string => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
-  }
+  };
 
-  private syncFormControls(): void {
+  private syncFormControls = (): void => {
     const fields = this.fields();
     const fieldNames = new Set(fields.map((field) => field.name));
     for (const name of Object.keys(this.form.controls)) {
@@ -152,9 +152,9 @@ export class DynamicFormComponent implements OnChanges, OnInit {
       control.updateValueAndValidity({ emitEvent: false });
     }
     this.values.set(this.form.getRawValue());
-  }
+  };
 
-  private syncConditionalFields(): void {
+  private syncConditionalFields = (): void => {
     const currentValues = this.form.getRawValue();
     for (const field of this.fields()) {
       if (!field.visibleWhen) continue;
@@ -167,5 +167,5 @@ export class DynamicFormComponent implements OnChanges, OnInit {
         control.enable({ emitEvent: false });
       }
     }
-  }
+  };
 }

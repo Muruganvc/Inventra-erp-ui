@@ -58,7 +58,7 @@ export class InventoryPageComponent {
     });
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
     this.loading.set(true);
     this.error.set(null);
@@ -74,9 +74,9 @@ export class InventoryPageComponent {
         error: () => { this.error.set('Inventory data could not be loaded. Try again later.'); this.loading.set(false); },
       });
     }
-  }
+  };
 
-  save(value: Record<string, unknown>): void {
+  save = (value: Record<string, unknown>): void => {
     if (!this.canSubmit() || this.saving()) return;
     this.saving.set(true);
     const request = this.feature() === 'stock-transfer'
@@ -86,11 +86,11 @@ export class InventoryPageComponent {
       next: () => { this.notifications.success(this.feature() === 'stock-transfer' ? 'Stock transfer completed and recorded.' : 'Stock movement recorded.'); this.saving.set(false); },
       error: () => { this.notifications.error('The stock operation was rejected. Verify available stock and permissions.'); this.saving.set(false); },
     });
-  }
+  };
 
-  initialValue(): Record<string, unknown> { return { quantity: 1, quantityDelta: 0 }; }
+  initialValue = (): Record<string, unknown> => { return { quantity: 1, quantityDelta: 0 }; };
 
-  private configurePage(): void {
+  private configurePage = (): void => {
     if (this.isAction()) {
       const productField: DynamicFormField = { name: 'productId', label: 'Product', type: 'autocomplete', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.inventory.options('products') };
       if (this.feature() === 'stock-transfer') {
@@ -131,5 +131,5 @@ export class InventoryPageComponent {
       { key: 'reference', label: 'Reference' },
     ];
     this.columns.set(this.feature() === 'stock-movement' ? movementColumns : stockColumns);
-  }
+  };
 }

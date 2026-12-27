@@ -113,7 +113,7 @@ export class AdministrationPageComponent {
     });
   }
 
-  load(query: DynamicTableQuery = this.query): void {
+  load = (query: DynamicTableQuery = this.query): void => {
     const definition = this.definition();
     if (!definition) return;
     this.query = query; this.loading.set(true); this.error.set(null);
@@ -121,17 +121,17 @@ export class AdministrationPageComponent {
       next: (page: PageResponse<AdminRecord>) => { this.records.set(page.items); this.total.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set(`${definition.title} could not be loaded. Try again or contact support.`); this.loading.set(false); },
     });
-  }
+  };
 
-  startCreate(): void { if (!this.canCreate()) return; this.selected.set(null); this.mode.set('add'); this.readOnly.set(false); this.formOpen.set(true); }
-  initialValue(): Record<string, unknown> {
+  startCreate = (): void => { if (!this.canCreate()) return; this.selected.set(null); this.mode.set('add'); this.readOnly.set(false); this.formOpen.set(true); };
+  initialValue = (): Record<string, unknown> => {
     const selected = this.selected();
     return selected ? { ...selected, status: String(selected['status']).toLowerCase() === 'active' || selected['status'] === true } : { status: true };
-  }
-  companyInitialValue(): Record<string, unknown> { return { ...(this.companyProfile() ?? this.companyService.profile()) }; }
-  closeForm(): void { this.formOpen.set(false); this.selected.set(null); }
+  };
+  companyInitialValue = (): Record<string, unknown> => { return { ...(this.companyProfile() ?? this.companyService.profile()) }; };
+  closeForm = (): void => { this.formOpen.set(false); this.selected.set(null); };
 
-  downloadDatabaseBackup(): void {
+  downloadDatabaseBackup = (): void => {
     if (this.backupRunning()) return;
     this.backupRunning.set(true);
     this.service.downloadDatabaseBackup().pipe(
@@ -155,9 +155,9 @@ export class AdministrationPageComponent {
           : 'Database backup failed. Try again later or contact support.',
       ),
     });
-  }
+  };
 
-  handleAction(event: DynamicTableAction<AdminRecord>): void {
+  handleAction = (event: DynamicTableAction<AdminRecord>): void => {
     const definition = this.definition(); if (!definition) return;
     if (event.action === 'delete') {
       if (definition.resource === 'roles' && (event.row['isSystem'] === true || event.row['is_system'] === true)) {
@@ -172,9 +172,9 @@ export class AdministrationPageComponent {
     }
     if (event.action === 'edit' && !this.auth.hasPermission(`${definition.permission}.update`)) return;
     this.selected.set(event.row); this.mode.set('edit'); this.readOnly.set(event.action === 'view'); this.formOpen.set(true);
-  }
+  };
 
-  submit(value: Record<string, unknown>): void {
+  submit = (value: Record<string, unknown>): void => {
     if (this.isPassword()) { this.changePassword(value); return; }
     if (this.isProfile()) { this.saveProfile(value); return; }
     if (this.isCompany()) { this.saveCompanyProfile(value); return; }
@@ -184,9 +184,9 @@ export class AdministrationPageComponent {
     const body: Record<string, unknown> = { ...value, status: value['status'] === true ? 'Active' : 'Inactive' }; delete body['id']; delete body['lastLoginAt'];
     const request = selected ? this.service.update(definition.resource, selected.id, body) : this.service.create(definition.resource, body);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success(`${definition.singular} ${selected ? 'updated' : 'created'}.`); this.closeForm(); this.load(); }, error: () => this.notify.error(`${definition.singular} could not be saved.`) });
-  }
+  };
 
-  private loadProfile(): void {
+  private loadProfile = (): void => {
     this.loading.set(true);
     this.service.profile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (profile) => { this.records.set([profile]); this.fields.set([
@@ -195,17 +195,17 @@ export class AdministrationPageComponent {
       ]); this.selected.set(profile); this.loading.set(false); },
       error: () => { this.error.set('Profile settings could not be loaded.'); this.loading.set(false); },
     });
-  }
-  private loadCompanyProfile(): void {
+  };
+  private loadCompanyProfile = (): void => {
     this.fields.set(this.companyFields);
     this.companyProfile.set(this.companyService.profile());
     this.service.companyProfile().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (profile) => { this.companyProfile.set(profile); this.companyService.setProfile(profile); },
       error: () => this.notify.info('Showing the configured company name. Company details could not be loaded.'),
     });
-  }
+  };
 
-  private saveCompanyProfile(value: Record<string, unknown>): void {
+  private saveCompanyProfile = (value: Record<string, unknown>): void => {
     if (!this.auth.hasPermission('settings.update')) return;
     const profile: CompanyProfile = {
       companyName: String(value['companyName'] ?? '').trim(),
@@ -221,19 +221,19 @@ export class AdministrationPageComponent {
       next: (saved) => { this.companyProfile.set(saved); this.companyService.setProfile(saved); this.companyFormOpen.set(false); this.notify.success('Company profile updated.'); },
       error: () => this.notify.error('Company profile could not be saved. Try again or contact support.'),
     });
-  }
-  private setupFields(definition: AdminDefinition): void {
+  };
+  private setupFields = (definition: AdminDefinition): void => {
     let fields = [...definition.fields];
     if (this.feature() === 'users') fields = fields.map((item) => item.name === 'roleIds' ? { ...item, options$: this.service.options('lookups/roles') } : item);
     if (this.feature() === 'roles') fields = fields.map((item) => item.name === 'permissionIds' ? { ...item, options$: this.service.options('administration/permissions/options') } : item);
     this.fields.set(fields);
-  }
-  private saveProfile(value: Record<string, unknown>): void {
+  };
+  private saveProfile = (value: Record<string, unknown>): void => {
     if (!this.auth.hasPermission('profile.update')) return;
     this.service.updateProfile({ displayName: value['displayName'] }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success('Profile updated.'); this.formOpen.set(false); this.loadProfile(); }, error: () => this.notify.error('Profile could not be updated.') });
-  }
-  private changePassword(value: Record<string, unknown>): void {
+  };
+  private changePassword = (value: Record<string, unknown>): void => {
     if (value['newPassword'] !== value['confirmPassword']) { this.notify.error('New password and confirmation must match.'); return; }
     this.service.changePassword({ currentPassword: String(value['currentPassword']), newPassword: String(value['newPassword']) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success('Password changed.'); this.formOpen.set(false); }, error: () => this.notify.error('Password change failed. Confirm your current password and follow the password policy.') });
-  }
+  };
 }

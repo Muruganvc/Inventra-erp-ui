@@ -72,47 +72,47 @@ export class MainLayoutComponent {
     }
   }
 
-  isExpanded(item: NavigationItem): boolean {
+  isExpanded = (item: NavigationItem): boolean => {
     return item.children?.some((child) => child.route === this.router.url || this.router.url.startsWith(`${child.route}/`)) ?? false;
-  }
+  };
 
-  canSee(item: NavigationItem): boolean {
+  canSee = (item: NavigationItem): boolean => {
     if (item.role && !this.auth.hasRole(item.role)) return false;
     if (item.children) return item.children.some((child) => this.canSee(child));
     return !item.permission || this.auth.hasPermission(item.permission);
-  }
+  };
 
-  toggleMenu(): void {
+  toggleMenu = (): void => {
     if (this.isMobile()) this.mobileOpen.update((open) => !open);
     else this.sidebarCollapsed.update((collapsed) => !collapsed);
-  }
+  };
 
-  expandSidebar(): void { this.sidebarCollapsed.set(false); }
+  expandSidebar = (): void => { this.sidebarCollapsed.set(false); };
 
-  showNotifications(): void {
+  showNotifications = (): void => {
     if (this.pendingGuestOrderCount() > 0 && this.auth.hasPermission('sales.read')) {
       void this.router.navigateByUrl('/sales/guest-orders');
       return;
     }
     this.notifications.info('You are all caught up.');
-  }
+  };
 
-  async installApp(): Promise<void> {
+  installApp = async (): Promise<void> => {
     if (this.pwaInstall.isIos()) {
       this.notifications.info('To install: tap Share in Safari, then choose Add to Home Screen.');
       return;
     }
     const installed = await this.pwaInstall.install();
     if (installed) this.notifications.success('Inventra ERP was added to your home screen.');
-  }
+  };
 
-  logout(): void {
+  logout = (): void => {
     this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
-  }
+  };
 
-  private setBreadcrumbs(url: string): void {
+  private setBreadcrumbs = (url: string): void => {
     const segments = url.split('?')[0].split('/').filter(Boolean);
     const labels = segments.map((segment) => segment.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' '));
     this.breadcrumbs.set(labels.length ? labels : ['Dashboard']);
-  }
+  };
 }

@@ -36,7 +36,7 @@ export class GuestOrdersPageComponent {
     this.refreshPendingCount();
   }
 
-  load(page = this.page()): void {
+  load = (page = this.page()): void => {
     this.page.set(page);
     this.loading.set(true);
     this.error.set(null);
@@ -51,9 +51,9 @@ export class GuestOrdersPageComponent {
         this.loading.set(false);
       },
     });
-  }
+  };
 
-  review(order: GuestOrder): void {
+  review = (order: GuestOrder): void => {
     if (order.status !== 'Pending' || this.reviewingId() !== null) return;
     this.reviewingId.set(order.id);
     this.guestOrders.review(order.id).subscribe({
@@ -68,15 +68,15 @@ export class GuestOrdersPageComponent {
         this.notifications.error(`Could not update ${order.orderNumber}. Please try again.`);
       },
     });
-  }
+  };
 
-  formatCurrency(value: number): string {
+  formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value);
-  }
+  };
 
-  private refreshPendingCount(): void {
+  private refreshPendingCount = (): void => {
     this.guestOrders.refreshPendingCount().subscribe({
       error: () => this.notifications.error('The pending guest-order count could not be refreshed.'),
     });
-  }
+  };
 }

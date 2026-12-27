@@ -71,15 +71,15 @@ export class DashboardComponent {
 
   constructor() { this.load(); }
 
-  load(): void {
+  load = (): void => {
     this.loading.set(true);
     this.error.set(null);
     this.dashboard.getSummary().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (summary) => { this.summary.set(summary); this.loading.set(false); },
       error: () => { this.error.set('Dashboard data could not be loaded. Try again later.'); this.loading.set(false); },
     });
-  }
+  };
 
-  currency(value: number): string { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value); }
-  number(value: number): string { return new Intl.NumberFormat('en-IN').format(value); }
+  currency = (value: number): string => { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value); };
+  number = (value: number): string => { return new Intl.NumberFormat('en-IN').format(value); };
 }

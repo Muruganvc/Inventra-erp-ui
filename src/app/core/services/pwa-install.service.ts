@@ -34,7 +34,7 @@ export class PwaInstallService {
     });
   }
 
-  async install(): Promise<boolean> {
+  install = async (): Promise<boolean> => {
     if (!this.deferredPrompt) return false;
     const prompt = this.deferredPrompt;
     this.deferredPrompt = null;
@@ -43,5 +43,5 @@ export class PwaInstallService {
     const choice = await prompt.userChoice;
     if (choice.outcome === 'accepted') this.isInstalled.set(true);
     return choice.outcome === 'accepted';
-  }
+  };
 }
