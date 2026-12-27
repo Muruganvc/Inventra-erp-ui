@@ -20,15 +20,15 @@
       @if (error()) { <div class="error-message" role="alert"><mat-icon>error_outline</mat-icon>{{ error() }}</div> }
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Business email</mat-label><input matInput type="email" autocomplete="username" formControlName="email" placeholder="you@company.com" />@if (form.controls.email.hasError('required') && form.controls.email.touched) { <mat-error>Email is required.</mat-error> } @else if (form.controls.email.hasError('email') && form.controls.email.touched) { <mat-error>Enter a valid email address.</mat-error> }</mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Password</mat-label><input matInput [type]="passwordVisible() ? 'text' : 'password'" autocomplete="current-password" formControlName="password" />@if (form.controls.password.hasError('required') && form.controls.password.touched) { <mat-error>Password is required.</mat-error> } @else if (form.controls.password.hasError('minlength') && form.controls.password.touched) { <mat-error>Password must be at least 8 characters.</mat-error> }</mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Password</mat-label><input matInput type="password" autocomplete="current-password" formControlName="password" />@if (form.controls.password.hasError('required') && form.controls.password.touched) { <mat-error>Password is required.</mat-error> } @else if (form.controls.password.hasError('minlength') && form.controls.password.touched) { <mat-error>Password must be at least 8 characters.</mat-error> }</mat-form-field>
         <button mat-flat-button color="primary" class="submit-button" type="submit" [disabled]="submitting()">{{ submitting() ? 'Signing in…' : 'Sign in' }}<mat-icon>arrow_forward</mat-icon></button>
       </form>
       <a class="shop-link" routerLink="/shop"><mat-icon>storefront</mat-icon><span>Browse products and order without signing in</span><mat-icon>arrow_forward</mat-icon></a>
       <div class="security-note"><mat-icon>verified_user</mat-icon><span>Your session is protected with secure authentication.</span></div>
-      <!-- <div class="login-visibility-controls">
-        <button type="button" class="password-control password-control-show" aria-label="Show password" [attr.aria-pressed]="passwordVisible()" (click)="setPasswordVisibility(true)"></button>
-        <button type="button" class="password-control password-control-hide" aria-label="Hide password" [attr.aria-pressed]="!passwordVisible()" (click)="setPasswordVisibility(false)"></button>
-      </div> -->
+      <div class="login-icon-controls">
+        <mat-icon class="login-icon-show" aria-hidden="true"></mat-icon>
+        <mat-icon class="login-icon-hide" aria-hidden="true"></mat-icon>
+      </div>
     </section>
   </section>
   <footer>© {{ year }} Inventra ERP · Electrical &amp; Plumbing</footer>
