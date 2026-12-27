@@ -10,8 +10,8 @@
 } @else if (summary(); as data) {
   <section class="metrics-grid" aria-label="Business summary">
     @for (metric of metricCards(); track metric.label) {
-      <article class="metric-card">
-        <div class="metric-top"><span>{{ metric.label }}</span><span class="metric-icon" [class]="'metric-icon ' + metric.tone"><mat-icon>{{ metric.icon }}</mat-icon></span></div>
+      <article [class]="'metric-card metric-' + metric.tone">
+        <div class="metric-top"><span>{{ metric.label }}</span><span class="metric-icon"><mat-icon>{{ metric.icon }}</mat-icon></span></div>
         <strong class="metric-value">{{ metric.value }}</strong><span class="metric-note">{{ metric.note }}</span>
       </article>
     }
@@ -20,8 +20,8 @@
   <section class="dashboard-grid">
     <article class="panel chart-panel"><div class="panel-heading"><div><h2>Sales &amp; purchases</h2><p>Monthly comparison</p></div><span class="period-pill">Last 12 months</span></div><div class="chart-wrap"><canvas baseChart [type]="'line'" [data]="chartData()" [options]="chartOptions" aria-label="Sales and purchases chart"></canvas></div></article>
     <article class="panel stock-panel"><div class="panel-heading"><div><h2>Stock alerts</h2><p>Replenishment overview</p></div><mat-icon class="heading-icon">inventory</mat-icon></div>
-      <div class="stock-alert"><span class="alert-symbol low"><mat-icon>priority_high</mat-icon></span><div><strong>{{ number(data.lowStockProducts) }}</strong><span>Products at low stock</span></div><span class="alert-caption">Review</span></div>
-      <div class="stock-alert"><span class="alert-symbol out"><mat-icon>remove_shopping_cart</mat-icon></span><div><strong>{{ number(data.outOfStockProducts) }}</strong><span>Products out of stock</span></div><span class="alert-caption">Urgent</span></div>
+      <div class="stock-alert low-stock"><span class="alert-symbol low"><mat-icon>priority_high</mat-icon></span><div><strong>{{ number(data.lowStockProducts) }}</strong><span>Products at low stock</span></div><span class="alert-caption">Review</span></div>
+      <div class="stock-alert out-stock"><span class="alert-symbol out"><mat-icon>remove_shopping_cart</mat-icon></span><div><strong>{{ number(data.outOfStockProducts) }}</strong><span>Products out of stock</span></div><span class="alert-caption">Urgent</span></div>
       <a class="stock-link" routerLink="/inventory/low-stock">View stock report <mat-icon>arrow_forward</mat-icon></a>
     </article>
   </section>
