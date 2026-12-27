@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { GuestOrderService } from '../commerce/guest-order.service';
@@ -30,20 +32,30 @@ export class GuestOrdersPageComponent {
   readonly pendingCount = this.guestOrders.pendingCount;
   private readonly auth = inject(AuthService);
   private readonly notifications = inject(NotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private pendingCountRefreshFailed = false;
 
   constructor() {
     this.load();
     this.refreshPendingCount();
+    timer(60_000, 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.loading() || this.reviewingId() !== null) return;
+      this.load(this.page(), true);
+      this.refreshPendingCount();
+    });
   }
 
-  load = (page = this.page()): void => {
+  load = (page = this.page(), automatic = false): void => {
     this.page.set(page);
-    this.loading.set(true);
-    this.error.set(null);
-    this.guestOrders.list(page, this.pageSize).subscribe({
+    if (!automatic) {
+      this.loading.set(true);
+      this.error.set(null);
+    }
+    this.guestOrders.list(page, this.pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
         this.orders.set(result.items);
         this.totalCount.set(result.totalCount);
+        this.error.set(null);
         this.loading.set(false);
       },
       error: () => {
@@ -75,8 +87,13 @@ export class GuestOrdersPageComponent {
   };
 
   private refreshPendingCount = (): void => {
-    this.guestOrders.refreshPendingCount().subscribe({
-      error: () => this.notifications.error('The pending guest-order count could not be refreshed.'),
+    this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.pendingCountRefreshFailed = false; },
+      error: () => {
+        if (this.pendingCountRefreshFailed) return;
+        this.pendingCountRefreshFailed = true;
+        this.notifications.error('The pending guest-order count could not be refreshed.');
+      },
     });
   };
 }
